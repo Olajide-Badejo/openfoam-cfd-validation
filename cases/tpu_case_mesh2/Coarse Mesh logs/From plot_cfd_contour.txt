@@ -1,0 +1,28 @@
+Loading CFD probe data ...
+  Reading: C:\Users\jidro\Documents\Elijah\RUB\Third Semester\Computational Wind Engineering\CWE_Project\tpu_case\postProcessing\tapProbes\5000\p
+  Building taps : 400 values, p=[-39.09, 78.86]
+  Reading: C:\Users\jidro\Documents\Elijah\RUB\Third Semester\Computational Wind Engineering\CWE_Project\tpu_case\postProcessing\inletProbes\5000\p
+  Inlet probes  : 20 values, p=[-0.33, -0.12]
+  Inlet correction applied.
+  Corrected Cp  : [-0.644, 1.306]
+
+Loading TPU wind tunnel data ...
+  WT Cp: [-0.731, 0.881]
+
+Area-averaged Cp per face:
+  Face                CFD       WT     Diff     Rel%
+  ----------------------------------------------------
+  Windward         0.6667   0.4561   0.2106    46.2%
+  R-Sideward      -0.0342  -0.1206   0.0864    71.6%
+  Leeward         -0.4172  -0.5582   0.1410    25.3%
+  L-Sideward      -0.5086  -0.6301   0.1215    19.3%
+
+  Hit rate — face-averaged (4 values): 75%
+  Hit rate — tap-level  (400 taps): 41.8%
+
+Plotting Fig_CFD_MEAN ...
+  Saved: C:\Users\jidro\Documents\Elijah\RUB\Third Semester\Computational Wind Engineering\CWE_Project\tpu_case\figures\Fig_CFD_MEAN.png
+Plotting Fig_CFD_vs_WT_MEAN ...
+  Saved: C:\Users\jidro\Documents\Elijah\RUB\Third Semester\Computational Wind Engineering\CWE_Project\tpu_case\figures\Fig_CFD_vs_WT_MEAN.png
+Plotting Fig_tap_scatter ...
+  Saved: C:\Users\jidro\Documents\Elijah\RUB\Third Semester\Computational Wind Engineering\CWE_Project\tpu_case\figures\Fig_tap_scatter.png

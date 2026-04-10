@@ -1,0 +1,327 @@
+"""
+plot_cfd_contours_komega.py
+============================
+CFD contour plots and scatter for k-omega SST case.
+Base directory: tpy_case_k_w
+"""
+
+import numpy as np
+import pandas as pd
+import scipy.io
+import matplotlib as mpl
+import matplotlib.pyplot as plt
+import matplotlib.colors as mcolors
+from scipy.interpolate import griddata
+import glob, os
+
+mpl.rcParams.update({
+    "font.family"      : "serif",
+    "font.serif"       : ["DejaVu Serif"],
+    "mathtext.fontset" : "cm",
+    "axes.labelsize"   : 10,
+    "axes.titlesize"   : 11,
+    "xtick.labelsize"  : 8,
+    "ytick.labelsize"  : 8,
+    "figure.dpi"       : 150,
+    "savefig.dpi"      : 300,
+    "savefig.bbox"     : "tight",
+})
+
+# ── Paths ──────────────────────────────────────────────────────────────────
+BASE    = (r"C:\Users\jidro\Documents\Elijah\RUB\Third Semester"
+           r"\Computational Wind Engineering\CWE_Project\tpy_case_k_w")
+TPU_DIR = os.path.join(BASE, "TPU_files")
+OUT_DIR = os.path.join(BASE, "figures")
+os.makedirs(OUT_DIR, exist_ok=True)
+
+MAT_FILE = os.path.join(TPU_DIR,
+           "time_series_of_point_wind_pressure_30.mat")
+META_CSV = os.path.join(BASE, "tap_metadata.csv")
+
+H     = 0.4
+U_REF = 10.9979
+Q_REF = 0.5 * U_REF**2
+
+DISPLAY_TO_CSV = {
+    "Windward"  : "Windward",
+    "R-Sideward": "L-Sideward",
+    "Leeward"   : "Leeward",
+    "L-Sideward": "R-Sideward",
+}
+FACE_ORDER    = ["Windward", "R-Sideward", "Leeward", "L-Sideward"]
+TPU_FACE_ID   = {"Windward":1, "R-Sideward":2, "Leeward":3, "L-Sideward":4}
+FACE_X_OFFSET = {1:0.00, 2:0.10, 3:0.20, 4:0.30}
+FACE_COLORS   = {"Windward":"#2166ac","R-Sideward":"#7b2d8b",
+                 "Leeward":"#e08214","L-Sideward":"#b2182b"}
+
+# ── Helper ─────────────────────────────────────────────────────────────────
+def read_probe_last_row(pattern):
+    matches = sorted(glob.glob(pattern))
+    if not matches:
+        raise FileNotFoundError(f"No probe file at:\n  {pattern}")
+    fpath = matches[-1]
+    print(f"  Reading: {fpath}")
+    with open(fpath, "r") as f:
+        lines = [l for l in f if not l.startswith("#")]
+    row = np.fromstring(lines[-1].strip(), sep="\t")
+    if len(row) < 2:
+        row = np.fromstring(lines[-1].strip(), sep=" ")
+    return row[1:]
+
+# ── Load CFD probes ────────────────────────────────────────────────────────
+print("Loading CFD probe data ...")
+p_building = read_probe_last_row(
+    os.path.join(BASE, "postProcessing", "tapProbes", "*", "p"))
+print(f"  Building taps : {len(p_building)} values, "
+      f"p=[{p_building.min():.2f}, {p_building.max():.2f}]")
+
+try:
+    p_inf_vals = read_probe_last_row(
+        os.path.join(BASE, "postProcessing", "inletProbes", "*", "p"))
+    print(f"  Inlet probes  : {len(p_inf_vals)} values, "
+          f"p=[{p_inf_vals.min():.2f}, {p_inf_vals.max():.2f}]")
+    meta         = pd.read_csv(META_CSV)
+    tap_face_csv = meta["face"].values
+    tap_z_meta   = meta["z"].values
+    z_inf        = np.arange(0.01, 0.40, 0.02)
+    p_inf_tap    = np.interp(tap_z_meta, z_inf, p_inf_vals)
+    Cp_cfd       = (p_building - p_inf_tap) / Q_REF
+    print(f"  Inlet correction applied.")
+    print(f"  Corrected Cp  : [{Cp_cfd.min():.3f}, {Cp_cfd.max():.3f}]")
+except FileNotFoundError:
+    print("  WARNING: inletProbes not found — using uncorrected Cp.")
+    meta         = pd.read_csv(META_CSV)
+    tap_face_csv = meta["face"].values
+    tap_z_meta   = meta["z"].values
+    Cp_cfd = p_building / Q_REF
+
+# ── Load TPU WT ────────────────────────────────────────────────────────────
+print("\nLoading TPU wind tunnel data ...")
+mat          = scipy.io.loadmat(MAT_FILE)
+loc          = mat["Location_of_measured_points"]
+cp_ts        = mat["Wind_pressure_coefficients"]
+cp_wt        = np.mean(cp_ts, axis=0)
+tap_x_unf    = loc[0]
+tap_z_mat    = loc[1]
+tap_face_mat = loc[3].astype(int)
+print(f"  WT Cp: [{cp_wt.min():.3f}, {cp_wt.max():.3f}]")
+
+# ── Face-averaged Cp + hit rates ───────────────────────────────────────────
+print("\nArea-averaged Cp per face:")
+print(f"  {'Face':<14} {'CFD':>8} {'WT':>8} {'Diff':>8} {'Rel%':>8}")
+print("  " + "-"*52)
+cfd_avgs, wt_avgs = [], []
+for dname in FACE_ORDER:
+    csv_name = DISPLAY_TO_CSV[dname]
+    tpu_fid  = TPU_FACE_ID[dname]
+    idx_cfd  = np.where(tap_face_csv == csv_name)[0]
+    idx_wt   = np.where(tap_face_mat == tpu_fid)[0]
+    cv = Cp_cfd[idx_cfd].mean()
+    wv = cp_wt[idx_wt].mean()
+    cfd_avgs.append(cv); wt_avgs.append(wv)
+    print(f"  {dname:<14} {cv:>8.4f} {wv:>8.4f} "
+          f"{cv-wv:>8.4f} {abs(cv-wv)/abs(wv)*100:>7.1f}%")
+
+diff_face = np.abs(np.array(cfd_avgs) - np.array(wt_avgs))
+thr_face  = np.maximum(0.15*np.abs(np.array(wt_avgs)), 0.15)
+hr_face   = np.sum(diff_face <= thr_face) / 4 * 100
+print(f"\n  Hit rate — face-averaged (4 values): {hr_face:.0f}%")
+
+# Tap-level hit rate
+cfd_tap_vals, wt_tap_vals = [], []
+for dname in FACE_ORDER:
+    csv_name = DISPLAY_TO_CSV[dname]
+    tpu_fid  = TPU_FACE_ID[dname]
+    idx_cfd  = np.where(tap_face_csv == csv_name)[0]
+    idx_wt   = np.where(tap_face_mat == tpu_fid)[0]
+    z_cfd = tap_z_meta[idx_cfd]; z_wt = tap_z_mat[idx_wt]
+    cp_cfd_face = np.interp(z_wt, np.sort(z_cfd),
+                            Cp_cfd[idx_cfd][np.argsort(z_cfd)])
+    cfd_tap_vals.extend(cp_cfd_face)
+    wt_tap_vals.extend(cp_wt[idx_wt])
+
+cfd_t  = np.array(cfd_tap_vals); wt_t = np.array(wt_tap_vals)
+diff_t = np.abs(cfd_t - wt_t)
+thr_t  = np.maximum(0.15*np.abs(wt_t), 0.15)
+hr_tap = np.sum(diff_t <= thr_t) / len(cfd_t) * 100
+print(f"  Hit rate — tap-level  (400 taps): {hr_tap:.1f}%")
+
+# ── Contour helpers ────────────────────────────────────────────────────────
+cmap = plt.get_cmap("jet")
+
+def make_contour_cfd(ax, dname, vmin, vmax):
+    csv_name  = DISPLAY_TO_CSV[dname]
+    face_meta = meta[meta["face"] == csv_name].reset_index(drop=True)
+    idx       = np.where(tap_face_csv == csv_name)[0]
+    x_loc_arr = np.tile([0.01, 0.03, 0.05, 0.07, 0.09], 20)
+    z_arr     = face_meta["z"].values
+    cp_arr    = Cp_cfd[idx]
+    xi = np.linspace(0.01, 0.09, 80)
+    zi = np.linspace(z_arr.min(), z_arr.max(), 80)
+    Xi, Zi  = np.meshgrid(xi, zi)
+    Cp_grid = griddata((x_loc_arr, z_arr), cp_arr, (Xi, Zi), method="cubic")
+    cf = ax.contourf(Xi, Zi/H, Cp_grid, levels=50,
+                     cmap=cmap, vmin=vmin, vmax=vmax)
+    cs = ax.contour(Xi, Zi/H, Cp_grid,
+                    levels=np.linspace(vmin, vmax, 10),
+                    colors="k", linewidths=0.5)
+    ax.clabel(cs, fmt="%.1f", fontsize=6, inline=True)
+    ax.scatter(x_loc_arr, z_arr/H, s=8, c="k", alpha=0.3,
+               zorder=4, linewidths=0)
+    ax.set_xlim(0, 0.1); ax.set_ylim(0, 1)
+    ax.set_xlabel(r"Horizontal [m]", fontsize=8)
+    ax.set_xticks([0, 0.05, 0.1])
+    return cf
+
+def make_contour_wt(ax, dname, vmin, vmax):
+    tpu_fid = TPU_FACE_ID[dname]
+    idx     = np.where(tap_face_mat == tpu_fid)[0]
+    x_local = tap_x_unf[idx] - FACE_X_OFFSET[tpu_fid]
+    z_f     = tap_z_mat[idx]; cp_f = cp_wt[idx]
+    xi = np.linspace(x_local.min(), x_local.max(), 80)
+    zi = np.linspace(z_f.min(), z_f.max(), 80)
+    Xi, Zi  = np.meshgrid(xi, zi)
+    Cp_grid = griddata((x_local, z_f), cp_f, (Xi, Zi), method="cubic")
+    cf = ax.contourf(Xi, Zi/H, Cp_grid, levels=50,
+                     cmap=cmap, vmin=vmin, vmax=vmax)
+    cs = ax.contour(Xi, Zi/H, Cp_grid,
+                    levels=np.linspace(vmin, vmax, 10),
+                    colors="k", linewidths=0.5)
+    ax.clabel(cs, fmt="%.1f", fontsize=6, inline=True)
+    ax.scatter(x_local, z_f/H, s=8, c="k", alpha=0.3,
+               zorder=4, linewidths=0)
+    ax.set_xlim(0, 0.1); ax.set_ylim(0, 1)
+    ax.set_xlabel(r"Horizontal [m]", fontsize=8)
+    ax.set_xticks([0, 0.05, 0.1])
+    return cf
+
+def add_cbar(fig, vmin, vmax, label, pos):
+    sm = plt.cm.ScalarMappable(cmap=cmap,
+         norm=mcolors.Normalize(vmin=vmin, vmax=vmax))
+    sm.set_array([])
+    fig.colorbar(sm, cax=fig.add_axes(pos)).set_label(label, fontsize=9)
+
+# ══════════════════════════════════════════════════════════════════════════
+# FIGURE 1 — CFD mean Cp contours
+# ══════════════════════════════════════════════════════════════════════════
+print("\nPlotting Fig_CFD_MEAN ...")
+vmin_c, vmax_c = Cp_cfd.min(), Cp_cfd.max()
+fig, axes = plt.subplots(1, 4, figsize=(12, 6),
+                          gridspec_kw={"wspace":0.20})
+fig.suptitle(
+    r"CFD Mean $\overline{C_p}$: $k$-$\omega$ SST RANS" + "\n"
+    r"T114_4: $B:D:H=1:1:4$,  $\alpha=1/4$,  $\theta=30^\circ$",
+    fontsize=10, y=1.02)
+for ax, dname in zip(axes, FACE_ORDER):
+    make_contour_cfd(ax, dname, vmin_c, vmax_c)
+    ax.set_title(dname, fontweight="bold", pad=4)
+axes[0].set_ylabel(r"$z/H\ [-]$")
+for ax in axes[1:]:
+    ax.set_yticklabels([])
+plt.subplots_adjust(right=0.88)
+add_cbar(fig, vmin_c, vmax_c,
+         r"$\overline{C_p}^{\,\mathrm{CFD}}\ [-]$",
+         [0.90, 0.12, 0.02, 0.75])
+out = os.path.join(OUT_DIR, "Fig_CFD_MEAN_komega.png")
+fig.savefig(out, bbox_inches="tight")
+print(f"  Saved: {out}"); plt.close()
+
+# ══════════════════════════════════════════════════════════════════════════
+# FIGURE 2 — CFD vs WT side by side
+# ══════════════════════════════════════════════════════════════════════════
+print("Plotting Fig_CFD_vs_WT_MEAN ...")
+vmin_wt, vmax_wt = cp_wt.min(), cp_wt.max()
+fig, axes = plt.subplots(2, 4, figsize=(13, 10),
+                          gridspec_kw={"wspace":0.20, "hspace":0.35})
+fig.suptitle(
+    r"Mean $\overline{C_p}$: $k$-$\omega$ SST RANS vs. Wind Tunnel (TPU)" + "\n"
+    r"T114_4: $B:D:H=1:1:4$,  $\alpha=1/4$,  $\theta=30^\circ$",
+    fontsize=11, y=1.01)
+for col, dname in enumerate(FACE_ORDER):
+    ax = axes[0, col]
+    make_contour_cfd(ax, dname, vmin_c, vmax_c)
+    ax.set_title(dname, fontweight="bold", pad=4)
+    if col == 0:
+        ax.set_ylabel(r"$z/H$" + "\n" +
+                      r"CFD ($k$-$\omega$ SST RANS)", fontsize=9)
+    else:
+        ax.set_yticklabels([])
+add_cbar(fig, vmin_c, vmax_c,
+         r"$\overline{C_p}$", [0.91, 0.56, 0.015, 0.38])
+for col, dname in enumerate(FACE_ORDER):
+    ax = axes[1, col]
+    make_contour_wt(ax, dname, vmin_wt, vmax_wt)
+    if col == 0:
+        ax.set_ylabel(r"$z/H$" + "\nWind Tunnel (TPU)", fontsize=9)
+    else:
+        ax.set_yticklabels([])
+add_cbar(fig, vmin_wt, vmax_wt,
+         r"$\overline{C_p}$", [0.91, 0.08, 0.015, 0.38])
+fig.text(0.5, -0.01,
+         rf"Face-averaged hit rate: {hr_face:.0f}%  |  "
+         rf"Tap-level hit rate: {hr_tap:.1f}%  (Franke et al. 2007)",
+         ha="center", fontsize=9, style="italic")
+out2 = os.path.join(OUT_DIR, "Fig_CFD_vs_WT_MEAN_komega.png")
+fig.savefig(out2, bbox_inches="tight")
+print(f"  Saved: {out2}"); plt.close()
+
+# ══════════════════════════════════════════════════════════════════════════
+# FIGURE 3 — Tap scatter
+# ══════════════════════════════════════════════════════════════════════════
+print("Plotting Fig_tap_scatter ...")
+fig, axes = plt.subplots(1, 4, figsize=(13, 4.5))
+fig.suptitle(
+    r"Tap-level $\overline{C_p}$: $k$-$\omega$ SST vs. Wind Tunnel — "
+    f"Hit rate: {hr_tap:.1f}%" + "\n"
+    r"T114_4: $B:D:H=1:1:4$,  $\alpha=1/4$,  $\theta=30^\circ$",
+    fontsize=11)
+
+for ax, dname in zip(axes, FACE_ORDER):
+    col      = FACE_COLORS[dname]
+    csv_name = DISPLAY_TO_CSV[dname]
+    tpu_fid  = TPU_FACE_ID[dname]
+    idx_cfd  = np.where(tap_face_csv == csv_name)[0]
+    idx_wt   = np.where(tap_face_mat == tpu_fid)[0]
+    z_cfd    = tap_z_meta[idx_cfd]; z_wt = tap_z_mat[idx_wt]
+    cp_cfd_f = np.interp(z_wt, np.sort(z_cfd),
+                         Cp_cfd[idx_cfd][np.argsort(z_cfd)])
+    cp_wt_f  = cp_wt[idx_wt]
+
+    ax.scatter(cp_wt_f, cp_cfd_f, s=22, color=col,
+               alpha=0.75, edgecolors="none", zorder=3)
+
+    all_v = np.concatenate([cp_wt_f, cp_cfd_f])
+    vmin_s, vmax_s = all_v.min()-0.1, all_v.max()+0.1
+    ax.plot([vmin_s, vmax_s], [vmin_s, vmax_s],
+            "k--", lw=0.9, label="Perfect agreement")
+    ax.fill_between([vmin_s, vmax_s],
+                    [v*1.2 for v in [vmin_s, vmax_s]],
+                    [v*0.8 for v in [vmin_s, vmax_s]],
+                    color="grey", alpha=0.12, label=r"$\pm$20%")
+
+    ss_res = np.sum((cp_cfd_f - cp_wt_f)**2)
+    ss_tot = np.sum((cp_wt_f  - cp_wt_f.mean())**2)
+    r2 = 1 - ss_res / (ss_tot + 1e-12)
+
+    d_f  = np.abs(cp_cfd_f - cp_wt_f)
+    t_f  = np.maximum(0.15*np.abs(cp_wt_f), 0.15)
+    hr_f = np.sum(d_f <= t_f) / len(cp_wt_f) * 100
+
+    ax.text(0.05, 0.97, f"$R^2={r2:.3f}$\nHR$={hr_f:.0f}$%",
+            transform=ax.transAxes, fontsize=8, va="top", ha="left",
+            bbox=dict(boxstyle="round,pad=0.3", fc="white",
+                      ec="grey", alpha=0.8))
+    ax.set_title(dname, fontweight="bold")
+    ax.set_xlabel(r"$\overline{C_p}^{\,\mathrm{WT}}$")
+    ax.set_ylabel(r"$\overline{C_p}^{\,\mathrm{CFD}}$")
+    ax.set_xlim(vmin_s, vmax_s); ax.set_ylim(vmin_s, vmax_s)
+    ax.set_aspect("equal")
+    ax.grid(True, ls="--", alpha=0.35)
+    ax.legend(fontsize=7, loc="lower right")
+
+plt.tight_layout()
+out3 = os.path.join(OUT_DIR, "Fig_tap_scatter_komega.png")
+fig.savefig(out3, bbox_inches="tight")
+print(f"  Saved: {out3}"); plt.close()
+
+print("\nDone. All figures saved to:", OUT_DIR)

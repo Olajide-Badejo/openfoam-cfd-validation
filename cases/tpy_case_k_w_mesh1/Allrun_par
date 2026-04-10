@@ -1,0 +1,36 @@
+#!/bin/bash
+# Allrun — Parallel workflow for TPU T114_4 case (30-degree wind direction)
+
+cd "${0%/*}" || exit 1
+. "$WM_PROJECT_DIR/bin/tools/RunFunctions"
+
+# 1. Rotate the STL by 30 degrees
+echo "==> Rotating STL geometry by 30 degrees..."
+python3 rotate_stl.py constant/triSurface/Tower-Body.stl 0.001 30 \
+        constant/triSurface/Tower-Body_rot30.stl
+
+# 2. Extract feature edges
+echo "==> Running surfaceFeatures..."
+runApplication surfaceFeatures
+
+# 3. Create background mesh
+echo "==> Running blockMesh..."
+runApplication blockMesh
+
+# 4. Decompose the domain (Split into 12 parts)
+echo "==> Decomposing domain..."
+runApplication decomposePar -force
+
+# 5. Run snappyHexMesh in Parallel
+echo "==> Running snappyHexMesh in parallel (12 cores)..."
+runParallel snappyHexMesh -overwrite
+
+# 6. Run SimpleFoam solver in Parallel
+echo "==> Running simpleFoam in parallel (12 cores)..."
+runParallel simpleFoam
+
+# 7. Reconstruct results (Merge the 12 parts back together for ParaView)
+echo "==> Reconstructing fields..."
+runApplication reconstructPar
+
+echo "==> Simulation complete. Use paraFoam to view."

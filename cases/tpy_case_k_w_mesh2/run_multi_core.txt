@@ -1,0 +1,53 @@
+First run:
+
+cd $FOAM_APPBIN
+
+cp $MPI_ARCH_PATH/bin/msmpi.dll ./
+
+cd -
+
+
+
+
+
+
+Second Run:
+
+./Allclean
+
+python3 rotate_stl.py constant/triSurface/Tower-Body.stl 0.001 30 constant/triSurface/Tower-Body_rot30.stl
+
+surfaceFeatures
+
+blockMesh
+
+snappyHexMesh -overwrite
+
+decomposePar -force
+
+mpirun -np 8 simpleFoam -parallel
+
+reconstructParMesh -constant
+
+reconstructPar
+
+tail -n 100 log.simpleFoam
+
+
+
+
+To check y+ :
+mpirun -np 8 simpleFoam -postProcess -func yPlus -parallel -latestTime
+
+
+Finally:
+postProcess -func probes -dict system/controlDict -time 1000
+
+tail -n 100 log.simpleFoam
+
+
+simpleFoam -postProcess -func yPlus -latestTime
+
+postProcess -latestTime
+
+

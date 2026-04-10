@@ -1,0 +1,115 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+  =========                 |
+  \\      /  F ield         | OpenFOAM: The Open Source CFD Toolbox
+   \\    /   O peration     | Website:  https://openfoam.org
+    \\  /    A nd           | Version:  8
+     \\/     M anipulation  |
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    location    "system";
+    object      blockMeshDict;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+// TPU T114_4: B = D = 0.1 m, H = 0.4 m (model scale 1/400)
+// Domain sizing follows best practice guidelines (Franke et al. 2007):
+//   Upstream  : 4.5 H = 1.80 m
+//   Downstream: 14.5 H = 5.80 m
+//   Sides     : 4.5 H = 1.80 m  (from building face)
+//   Top       : 4.5 H = 1.80 m  (from building top)
+//
+// Building centre at origin (0, 0, 0), half-widths = 0.05 m
+//   xmin = -0.05 - 1.80 = -1.85 m  => rounded to -1.90 m
+//   xmax =  0.05 + 5.80 =  5.85 m  => rounded to  5.90 m
+//   ymin = -0.05 - 1.80 = -1.85 m  => rounded to -1.90 m
+//   ymax =  0.05 + 1.80 =  1.85 m  => rounded to  1.90 m
+//   zmin = 0
+//   zmax =  0.40 + 1.80 =  2.20 m
+//
+// Background cell size target ~ 0.12 m (H/3.3) for snappyHexMesh base:
+//   nx = 7.80 / 0.12 = 65
+//   ny = 3.80 / 0.12 = 32
+//   nz = 2.20 / 0.12 = 18
+
+convertToMeters 1;
+
+vertices
+(
+    (-1.90 -1.90  0.00)   // 0
+    ( 5.90 -1.90  0.00)   // 1
+    ( 5.90  1.90  0.00)   // 2
+    (-1.90  1.90  0.00)   // 3
+    (-1.90 -1.90  2.20)   // 4
+    ( 5.90 -1.90  2.20)   // 5
+    ( 5.90  1.90  2.20)   // 6
+    (-1.90  1.90  2.20)   // 7
+);
+
+
+/*
+Extra coarse Mesh ==> hex (0 1 2 3 4 5 6 7) (28 13 7) simpleGrading (1 1 1)
+Coarse mesh ==> hex (0 1 2 3 4 5 6 7) (42 20 11) simpleGrading (1 1 1)
+Medium-coarse mesh ==> hex (0 1 2 3 4 5 6 7) (52 25 14) simpleGrading (1 1 1)
+Medium mesh ==> hex (0 1 2 3 4 5 6 7) (65 32 18) simpleGrading (1 1 1)
+Fine mesh ==> hex (0 1 2 3 4 5 6 7) (97 48 27) simpleGrading (1 1 1)
+Very fine mesh ==> hex (0 1 2 3 4 5 6 7) (137 68 38) simpleGrading (1 1 1)
+Ultra fine mesh ==> hex (0 1 2 3 4 5 6 7) (205 100 57) simpleGrading (1 1 1)
+*/
+blocks
+(
+    hex (0 1 2 3 4 5 6 7) (42 20 11) simpleGrading (1 1 1) // Coarse
+);
+
+edges
+(
+);
+
+boundary
+(
+    inlet
+    {
+        type patch;
+        faces
+        (
+            (0 4 7 3)
+        );
+    }
+    outlet
+    {
+        type patch;
+        faces
+        (
+            (1 2 6 5)
+        );
+    }
+    lowerWall
+    {
+        type wall;
+        faces
+        (
+            (0 1 2 3)
+        );
+    }
+    upperWall
+    {
+        type patch;
+        faces
+        (
+            (4 5 6 7)
+        );
+    }
+    frontAndBack
+    {
+        type patch;
+        faces
+        (
+            (0 1 5 4)
+            (3 7 6 2)
+        );
+    }
+);
+
+// ************************************************************************* //

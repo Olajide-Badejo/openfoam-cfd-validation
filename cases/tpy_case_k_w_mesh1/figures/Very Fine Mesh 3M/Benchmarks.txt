@@ -1,0 +1,36 @@
+Area-averaged Cp comparison:
+  Face            k-omega SST    k-epsilon         WT
+  ----------------------------------------------------
+  Windward              0.522        0.530      0.456
+  R-Sideward           -0.014       -0.098     -0.121
+  Leeward              -0.364       -0.405     -0.558
+  L-Sideward           -0.398       -0.442     -0.630
+
+  k-omega SST face HR: 50%
+  k-epsilon   face HR: 50%
+
+
+
+
+
+Loading CFD probe data ...
+  Reading: C:\Users\jidro\Documents\Elijah\RUB\Third Semester\Computational Wind Engineering\CWE_Project\tpy_case_k_w\postProcessing\tapProbes\5000\p
+  Building taps : 400 values, p=[-25.62, 57.24]
+  Reading: C:\Users\jidro\Documents\Elijah\RUB\Third Semester\Computational Wind Engineering\CWE_Project\tpy_case_k_w\postProcessing\inletProbes\5000\p
+  Inlet probes  : 20 values, p=[2.39, 2.65]
+  Inlet correction applied.
+  Corrected Cp  : [-0.464, 0.907]
+
+Loading TPU wind tunnel data ...
+  WT Cp: [-0.731, 0.881]
+
+Area-averaged Cp per face:
+  Face                CFD       WT     Diff     Rel%
+  ----------------------------------------------------
+  Windward         0.5220   0.4561   0.0659    14.4%
+  R-Sideward      -0.0139  -0.1206   0.1067    88.5%
+  Leeward         -0.3635  -0.5582   0.1947    34.9%
+  L-Sideward      -0.3983  -0.6301   0.2318    36.8%
+
+  Hit rate — face-averaged (4 values): 50%
+  Hit rate — tap-level  (400 taps): 28.2%

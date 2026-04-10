@@ -1,0 +1,165 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+  =========                 |
+  \\      /  F ield         | OpenFOAM: The Open Source CFD Toolbox
+   \\    /   O peration     | Website:  https://openfoam.org
+    \\  /    A nd           | Version:  8
+     \\/     M anipulation  |
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    location    "system";
+    object      snappyHexMeshDict;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+// TPU T114_4 snappyHexMesh configuration
+// Building: B = D = 0.1 m, H = 0.4 m (model scale), rotated 30 deg.
+// STL patch name: Tower-Body  (update if your STL uses a different name)
+
+castellatedMesh true;
+snap            true;
+addLayers       true;   // wall layers on building and ground for y+ compliance
+
+// ── Geometry ───────────────────────────────────────────────────────────────
+geometry
+{
+    // Rotated building STL (rotated 30 deg about z-axis)
+    Tower-Body
+    {
+        type triSurfaceMesh;
+        file "Tower-Body_rot30.stl";   // place rotated STL in constant/triSurface/
+    }
+
+    // Near-field refinement box centred on building
+    refinementBox_near
+    {
+        type searchableBox;
+        min (-0.20 -0.20 0.00);
+        max ( 0.50  0.20 0.50);
+    }
+
+    // Intermediate refinement box (wake region)
+    refinementBox_wake
+    {
+        type searchableBox;
+        min (-0.30 -0.30 0.00);
+        max ( 1.20  0.30 0.60);
+    }
+}
+
+// ── Castellated mesh controls ───────────────────────────────────────────────
+castellatedMeshControls
+{
+    maxLocalCells       2000000;
+    maxGlobalCells      8000000;
+    minRefinementCells  10;
+    maxLoadUnbalance    0.10;
+    nCellsBetweenLevels 3;
+    resolveFeatureAngle 30;
+
+    features
+    (
+        {
+            file  "Tower-Body_rot30.eMesh";   // feature edges extracted by surfaceFeatures
+            level 5;
+        }
+    );
+
+    refinementSurfaces
+    {
+        Tower-Body
+        {
+            level (4 5);    // (min max) surface refinement levels
+        }
+    }
+
+    refinementRegions
+    {
+        refinementBox_near
+        {
+            mode    inside;
+            levels  ((1E15 4));
+        }
+        refinementBox_wake
+        {
+            mode    inside;
+            levels  ((1E15 2));
+        }
+    }
+
+    // Point guaranteed to be inside the domain but outside the building
+    locationInMesh (2.0 0.5 1.0);
+
+    allowFreeStandingZoneFaces true;
+}
+
+// ── Snap controls ───────────────────────────────────────────────────────────
+snapControls
+{
+    nSmoothPatch        3;
+    tolerance           2.0;
+    nSolveIter          300;
+    nRelaxIter          5;
+    nFeatureSnapIter    10;
+    implicitFeatureSnap false;
+    explicitFeatureSnap true;
+    multiRegionFeatureSnap false;
+}
+
+// ── Layer controls ──────────────────────────────────────────────────────────
+addLayersControls
+{
+    relativeSizes       true;
+
+    layers
+    {
+        Tower-Body
+        {
+            nSurfaceLayers  10;		// changed from 3
+        }
+        lowerWall
+        {
+            nSurfaceLayers  3;		// changed from 3
+        }
+    }
+
+    expansionRatio          1.1;	// Smoother transition (1.1 instead of 1.2)
+    finalLayerThickness     0.3;	// Increased to 0.5 to give more room for 6 layers
+    minThickness            0.02;	// Reduced to allow thinner layers near the wall
+    nGrow                   0;
+
+    featureAngle            60;
+    slipFeatureAngle        30;
+    nRelaxIter              5;
+    nSmoothSurfaceNormals   1;
+    nSmoothNormals          3;
+    nSmoothThickness        10;
+    maxFaceThicknessRatio   0.5;
+    maxThicknessToMedialRatio 0.3;
+    minMedialAxisAngle      90;
+    nMedialAxisIter         0;
+    nBufferCellsNoExtrude   0;
+    nLayerIter              50;
+}
+
+// ── Mesh quality controls ───────────────────────────────────────────────────
+meshQualityControls
+{
+    #include "meshQualityDict"
+
+    nSmoothScale    4;
+    errorReduction  0.75;
+}
+
+writeFlags
+(
+    scalarLevels
+    layerSets
+    layerFields
+);
+
+mergeTolerance  1e-6;
+
+// ************************************************************************* //

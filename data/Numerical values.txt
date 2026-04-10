@@ -1,0 +1,274 @@
+K epsilon {
+Mesh 1:
+
+  Face                CFD       WT     Diff     Rel%
+  ----------------------------------------------------
+  Windward         0.7361   0.4561   0.2800    61.4%
+  R-Sideward       0.0537  -0.1206   0.1743   144.5%
+  Leeward         -0.4623  -0.5582   0.0959    17.2%
+  L-Sideward      -0.5242  -0.6301   0.1059    16.8%
+
+  Hit rate — face-averaged (4 values): 50%
+  Hit rate — tap-level  (400 taps): 39.0%
+
+
+
+Mesh 2:
+
+Area-averaged Cp per face:
+  Face                CFD       WT     Diff     Rel%
+  ----------------------------------------------------
+  Windward         0.7420   0.4561   0.2859    62.7%
+  R-Sideward       0.1285  -0.1206   0.2491   206.5%
+  Leeward         -0.4029  -0.5582   0.1553    27.8%
+  L-Sideward      -0.5175  -0.6301   0.1127    17.9%
+
+  Hit rate — face-averaged (4 values): 25%
+  Hit rate — tap-level  (400 taps): 35.8%
+
+
+
+
+Mesh 3:
+
+Area-averaged Cp per face:
+  Face                CFD       WT     Diff     Rel%
+  ----------------------------------------------------
+  Windward         0.7257   0.4561   0.2696    59.1%
+  R-Sideward       0.1508  -0.1206   0.2715   225.0%
+  Leeward         -0.3944  -0.5582   0.1638    29.3%
+  L-Sideward      -0.5136  -0.6301   0.1165    18.5%
+
+  Hit rate — face-averaged (4 values): 25%
+  Hit rate — tap-level  (400 taps): 36.8%
+
+
+
+Mesh 4:
+
+Area-averaged Cp per face:
+  Face                CFD       WT     Diff     Rel%
+  ----------------------------------------------------
+  Windward         0.7478   0.4561   0.2917    64.0%
+  R-Sideward       0.1453  -0.1206   0.2660   220.5%
+  Leeward         -0.3890  -0.5582   0.1692    30.3%
+  L-Sideward      -0.5030  -0.6301   0.1271    20.2%
+
+  Hit rate — face-averaged (4 values): 25%
+  Hit rate — tap-level  (400 taps): 35.8%
+
+
+
+Mesh 5:
+
+Area-averaged Cp per face:
+  Face                CFD       WT     Diff     Rel%
+  ----------------------------------------------------
+  Windward         0.7374   0.4561   0.2814    61.7%
+  R-Sideward       0.1193  -0.1206   0.2399   198.9%
+  Leeward         -0.3783  -0.5582   0.1800    32.2%
+  L-Sideward      -0.4888  -0.6301   0.1413    22.4%
+
+  Hit rate — face-averaged (4 values): 25%
+  Hit rate — tap-level  (400 taps): 32.2%
+
+
+Mesh 6:
+
+Area-averaged Cp per face:
+  Face                CFD       WT     Diff     Rel%
+  ----------------------------------------------------
+  Windward         0.7306   0.4561   0.2745    60.2%
+  R-Sideward       0.1532  -0.1206   0.2739   227.0%
+  Leeward         -0.4071  -0.5582   0.1511    27.1%
+  L-Sideward      -0.4784  -0.6301   0.1517    24.1%
+
+  Hit rate — face-averaged (4 values): 25%
+  Hit rate — tap-level  (400 taps): 36.2%
+
+
+}
+
+Realized K epsilon {
+Mesh 1:
+
+Area-averaged Cp per face:
+  Face                CFD       WT     Diff     Rel%
+  ----------------------------------------------------
+  Windward         0.6487   0.4561   0.1926    42.2%
+  R-Sideward       0.0386  -0.1206   0.1592   132.0%
+  Leeward         -0.4276  -0.5582   0.1306    23.4%
+  L-Sideward      -0.4931  -0.6301   0.1370    21.7%
+
+  Hit rate — face-averaged (4 values): 50%
+  Hit rate — tap-level  (400 taps): 37.5%
+
+
+Mesh 2:
+
+  Face                CFD       WT     Diff     Rel%
+  ----------------------------------------------------
+  Windward         0.6513   0.4561   0.1952    42.8%
+  R-Sideward       0.1019  -0.1206   0.2225   184.5%
+  Leeward         -0.3896  -0.5582   0.1686    30.2%
+  L-Sideward      -0.4605  -0.6301   0.1696    26.9%
+
+  Hit rate — face-averaged (4 values): 0%
+  Hit rate — tap-level  (400 taps): 23.0%
+
+
+
+Mesh 3:
+
+Area-averaged Cp per face:
+  Face                CFD       WT     Diff     Rel%
+  ----------------------------------------------------
+  Windward         0.6167   0.4561   0.1606    35.2%
+  R-Sideward       0.1094  -0.1206   0.2300   190.7%
+  Leeward         -0.3975  -0.5582   0.1607    28.8%
+  L-Sideward      -0.4693  -0.6301   0.1608    25.5%
+
+  Hit rate — face-averaged (4 values): 0%
+  Hit rate — tap-level  (400 taps): 31.0%
+
+
+
+
+
+Mesh 4
+
+Area-averaged Cp per face:
+  Face                CFD       WT     Diff     Rel%
+  ----------------------------------------------------
+  Windward         0.6293   0.4561   0.1732    38.0%
+  R-Sideward       0.1006  -0.1206   0.2212   183.4%
+  Leeward         -0.3904  -0.5582   0.1678    30.1%
+  L-Sideward      -0.4645  -0.6301   0.1656    26.3%
+
+  Hit rate — face-averaged (4 values): 0%
+  Hit rate — tap-level  (400 taps): 28.5%
+
+
+
+
+
+Mesh 5
+
+
+Area-averaged Cp per face:
+  Face                CFD       WT     Diff     Rel%
+  ----------------------------------------------------
+  Windward         0.6171   0.4561   0.1610    35.3%
+  R-Sideward       0.0744  -0.1206   0.1951   161.7%
+  Leeward         -0.3809  -0.5582   0.1773    31.8%
+  L-Sideward      -0.4500  -0.6301   0.1802    28.6%
+
+  Hit rate — face-averaged (4 values): 0%
+  Hit rate — tap-level  (400 taps): 19.0%
+
+Mesh 6:
+
+
+Area-averaged Cp per face:
+  Face                CFD       WT     Diff     Rel%
+  ----------------------------------------------------
+  Windward         0.5922   0.4561   0.1361    29.8%
+  R-Sideward       0.1067  -0.1206   0.2273   188.4%
+  Leeward         -0.3935  -0.5582   0.1647    29.5%
+  L-Sideward      -0.4509  -0.6301   0.1793    28.4%
+
+  Hit rate — face-averaged (4 values): 0%
+  Hit rate — tap-level  (400 taps): 23.8%
+
+
+
+
+
+
+}
+
+K omega {
+
+
+Mesh 1:
+
+Area-averaged Cp per face:
+  Face                CFD       WT     Diff     Rel%
+  ----------------------------------------------------
+  Windward         0.4919   0.4561   0.0358     7.9%
+  R-Sideward      -0.1339  -0.1206  -0.0133    11.0%
+  Leeward         -0.4083  -0.5582   0.1500    26.9%
+  L-Sideward      -0.4457  -0.6301   0.1844    29.3%
+
+  Hit rate — face-averaged (4 values): 50%
+  Hit rate — tap-level  (400 taps): 34.2%
+
+
+
+
+
+Mesh 2:
+
+
+Area-averaged Cp per face:
+  Face                CFD       WT     Diff     Rel%
+  ----------------------------------------------------
+  Windward         0.5296   0.4561   0.0735    16.1%
+  R-Sideward      -0.0960  -0.1206   0.0246    20.4%
+  Leeward         -0.4034  -0.5582   0.1548    27.7%
+  L-Sideward      -0.4431  -0.6301   0.1871    29.7%
+
+  Hit rate — face-averaged (4 values): 50%
+  Hit rate — tap-level  (400 taps): 25.5%
+
+
+
+
+Mesh 3:
+
+Area-averaged Cp per face:
+  Face                CFD       WT     Diff     Rel%
+  ----------------------------------------------------
+  Windward         0.5211   0.4561   0.0650    14.2%
+  R-Sideward       0.0535  -0.1206   0.1741   144.3%
+  Leeward         -0.4029  -0.5582   0.1553    27.8%
+  L-Sideward      -0.4429  -0.6301   0.1872    29.7%
+
+  Hit rate — face-averaged (4 values): 25%
+  Hit rate — tap-level  (400 taps): 30.5%
+
+
+
+
+
+Mesh 4:
+
+  Face                CFD       WT     Diff     Rel%
+  ----------------------------------------------------
+  Windward         0.5368   0.4561   0.0807    17.7%
+  R-Sideward      -0.0288  -0.1206   0.0918    76.1%
+  Leeward         -0.4067  -0.5582   0.1515    27.1%
+  L-Sideward      -0.4582  -0.6301   0.1719    27.3%
+
+  Hit rate — face-averaged (4 values): 25%
+  Hit rate — tap-level  (400 taps): 33.0%
+
+
+
+
+
+Mesh 5:
+
+Area-averaged Cp per face:
+  Face                CFD       WT     Diff     Rel%
+  ----------------------------------------------------
+  Windward         0.5257   0.4561   0.0696    15.3%
+  R-Sideward      -0.0407  -0.1206   0.0799    66.3%
+  Leeward         -0.4251  -0.5582   0.1331    23.8%
+  L-Sideward      -0.4749  -0.6301   0.1552    24.6%
+
+  Hit rate — face-averaged (4 values): 100%
+  Hit rate — tap-level  (400 taps): 41.2%
+
+
+}

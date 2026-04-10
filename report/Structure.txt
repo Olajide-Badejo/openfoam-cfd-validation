@@ -1,0 +1,17 @@
+report/
+├── main.tex
+└── figures/
+    ├── paraview_mesh.png         ← ParaView snapshot 1
+    ├── paraview_probes.png       ← ParaView snapshot 2
+    ├── Fig0_tap_layout.png       ← from tap_locations.py
+    ├── Fig_inflow_profile.png    ← from all_plots.py
+    ├── Fig_residuals.png         ← from all_plots.py
+    ├── Fig_WT_MEAN.png           ← from reproduce_tpu_contours.py
+    ├── Fig_WT_MAX.png            ← from reproduce_tpu_contours.py
+    ├── Fig_WT_MIN.png            ← from reproduce_tpu_contours.py
+    ├── Fig_WT_RMS.png            ← from reproduce_tpu_contours.py
+    ├── Fig_CFD_vs_WT_MEAN.png    ← from plot_cfd_contours.py
+    ├── Fig_Cp_comparison.png     ← from all_plots.py
+    ├── Fig_Cp_perimeter.png      ← from all_plots.py
+    ├── Fig_tap_scatter.png       ← from plot_cfd_contours.py
+    └── Fig_mesh_sensitivity.png  ← from all_plots.py

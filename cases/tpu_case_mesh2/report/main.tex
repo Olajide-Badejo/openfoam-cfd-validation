@@ -1,0 +1,480 @@
+\documentclass[11pt, a4paper]{article}
+
+% ── Packages ────────────────────────────────────────────────────────────────
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[a4paper, margin=2.5cm]{geometry}
+\usepackage{amsmath, amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage[hidelinks]{hyperref}
+\usepackage{cite}
+\usepackage{microtype}
+\usepackage{setspace}
+\usepackage{fancyhdr}
+\usepackage{xcolor}
+\usepackage{float}
+
+\pagestyle{fancy}
+\fancyhf{}
+\rhead{\small CWE Case Study --- T114\_4}
+\lhead{\small Olajide Ayomide Badejo}
+\cfoot{\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+
+\setlength{\parskip}{0.5em}
+\setlength{\parindent}{0pt}
+\captionsetup{font=small, labelfont=bf}
+
+\newcommand{\Cp}{\overline{C_p}}
+\newcommand{\Uref}{U_\mathrm{ref}}
+\newcommand{\zref}{z_\mathrm{ref}}
+\newcommand{\zo}{z_0}
+
+\begin{document}
+
+\begin{center}
+    {\LARGE \textbf{CFD Simulation of Wind-Induced Surface Pressure
+    Coefficients on a High-Rise Building}}\\[0.8em]
+    {\large Validation against the TPU Aerodynamic Database}\\[1.2em]
+    {\large Olajide Ayomide Badejo}\\
+    {\normalsize Matriculation Number: 108024204453}\\[0.4em]
+    {\normalsize Ruhr-Universit\"{a}t Bochum --- Computational Wind
+    Engineering, Winter Semester 2025/26}\\[0.4em]
+    {\normalsize \today}
+\end{center}
+
+\vspace{1em}\hrule\vspace{1.5em}
+
+%% ═══════════════════════════════════════════════════════════════════════════
+\section{Introduction}
+%% ═══════════════════════════════════════════════════════════════════════════
+
+Wind-induced pressure loads on high-rise buildings are of central importance
+in structural and environmental engineering. Accurate prediction of surface
+pressure coefficients ($C_p$) is essential for the safe and efficient design
+of tall structures subjected to atmospheric boundary layer (ABL) flows.
+Computational fluid dynamics (CFD), in particular Reynolds-Averaged
+Navier--Stokes (RANS) simulations, has become an increasingly common tool
+for this purpose, offering a cost-effective alternative to physical wind
+tunnel testing.
+
+This report presents a CFD investigation of mean surface pressure
+coefficients on an isolated high-rise building with aspect ratio
+$B{:}D{:}H = 1{:}1{:}4$ at a wind direction of $\theta = 30^\circ$.
+The simulation uses OpenFOAM~8 \cite{openfoam} with the standard
+$k$-$\varepsilon$ turbulence model under an urban ABL inflow profile
+($\alpha = 1/4$). Results are validated against wind tunnel measurements
+from the Tokyo Polytechnic University (TPU) Aerodynamic Database
+\cite{tpu_db} using the hit rate metric of Franke et al.\ \cite{franke2007}.
+A four-level mesh sensitivity study is carried out to assess spatial
+discretisation independence.
+
+%% ═══════════════════════════════════════════════════════════════════════════
+\section{Wind Tunnel Experiments}
+%% ═══════════════════════════════════════════════════════════════════════════
+
+\subsection{Building Geometry and Model Scale}
+
+The building model T114\_4 from the TPU database has the geometrical
+parameters listed in Table~\ref{tab:geometry}, at a geometric scale of
+$\lambda_L = 1/400$.
+
+\begin{table}[H]
+    \centering
+    \caption{Building model geometrical parameters (T114\_4).}
+    \label{tab:geometry}
+    \begin{tabular}{lcc}
+        \toprule
+        Parameter & Full scale & Model scale (1:400) \\
+        \midrule
+        Breadth $B$ & 40\,m  & 0.10\,m \\
+        Depth $D$   & 40\,m  & 0.10\,m \\
+        Height $H$  & 160\,m & 0.40\,m \\
+        Aspect ratio $B{:}D{:}H$ & \multicolumn{2}{c}{$1{:}1{:}4$} \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+\subsection{Inflow Conditions}
+
+The inflow follows a power-law profile $U(z)/U_H = (z/H)^\alpha$ with
+$\alpha = 1/4$ (urban terrain, VDI~3783 \cite{vdi3783}) and
+$U_H = 10.998$\,m/s from the TPU \texttt{Uh\_AverageWindSpeed} variable.
+The model-scale roughness length is:
+\begin{equation}
+    \zo^\mathrm{model} = 0.5\,\mathrm{m} \times \tfrac{1}{400}
+    = 0.00125\,\mathrm{m}
+\end{equation}
+Figure~\ref{fig:inflow} compares the CFD log-law with the TPU power-law
+target, showing close agreement at and below building height.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.45\textwidth]{figures/Fig_inflow_profile.png}
+    \caption{ABL inflow velocity profile: CFD log-law vs.\ TPU power-law
+    target ($\alpha=1/4$, $U_H=10.998$\,m/s).}
+    \label{fig:inflow}
+\end{figure}
+
+\subsection{Pressure Tap Layout and Wind Direction}
+
+The 400 pressure taps are arranged in a $20\times20$ grid on the four
+building faces (100 per face) at $\Delta x = \Delta z = 0.02$\,m.
+Figure~\ref{fig:tap_layout} shows the tap layout coloured by mean $\Cp$.
+Face labels follow the TPU convention relative to the wind direction:
+\textit{Windward}, \textit{Leeward}, \textit{R-Sideward}, and
+\textit{L-Sideward}. The mean surface pressure coefficient is:
+\begin{equation}
+    \Cp = \frac{\overline{p} - p_\infty}{\tfrac{1}{2}\rho U_H^2}
+    \label{eq:cp}
+\end{equation}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.75\textwidth]{figures/Fig0_tap_layout.png}
+    \caption{Pressure tap layout coloured by WT mean $\Cp$ at
+    $\theta=30^\circ$.}
+    \label{fig:tap_layout}
+\end{figure}
+
+%% ═══════════════════════════════════════════════════════════════════════════
+\section{Numerical Methodology}
+%% ═══════════════════════════════════════════════════════════════════════════
+
+\subsection{Software and Turbulence Model}
+
+Simulations were conducted in OpenFOAM~8 \cite{openfoam} with the steady
+incompressible solver \texttt{simpleFoam} and the standard
+$k$-$\varepsilon$ model \cite{launder1974}.
+
+\subsection{Computational Domain and Wind Direction}
+
+The domain follows Franke et al.\ \cite{franke2007} and Tominaga et al.\
+\cite{tominaga2008}: 4.5$H$ upstream and lateral, 14.5$H$ downstream,
+4.5$H$ height. The $\theta=30^\circ$ wind direction was modelled by
+rotating the building STL geometry, keeping the inflow in the $+x$
+direction \cite{blocken2015}.
+
+\subsection{Mesh Generation}
+
+Meshes were generated with \texttt{blockMesh} and \texttt{snappyHexMesh},
+applying surface refinement levels 3--5 on building faces and feature edge
+refinement at level~5. Figure~\ref{fig:mesh} shows the surface mesh around
+the building. Figure~\ref{fig:probes} shows the 400 probe locations on the
+rotated building surface.
+
+\begin{figure}[H]
+    \centering
+    \begin{subfigure}[b]{0.48\textwidth}
+        \includegraphics[width=\textwidth]{figures/paraview_mesh.png}
+        \caption{Surface mesh with edges (ParaView).}
+        \label{fig:mesh}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[b]{0.48\textwidth}
+        \includegraphics[width=\textwidth]{figures/paraview_probes.png}
+        \caption{400 probe locations on building surface, coloured by face.}
+        \label{fig:probes}
+    \end{subfigure}
+    \caption{Left: computational mesh around the building showing
+    snappyHexMesh refinement near edges. Right: the 400 pressure probe
+    locations corresponding to the TPU tap positions ($\theta=30^\circ$).}
+\end{figure}
+
+\subsection{Boundary Conditions}
+
+The \texttt{atmBoundaryLayer} inlet profiles were applied with parameters
+from Table~\ref{tab:inflow}. Outlet: zero pressure; ground and building:
+no-slip with wall functions; top and lateral: slip.
+
+\begin{table}[H]
+    \centering
+    \caption{Inflow profile parameters.}
+    \label{tab:inflow}
+    \begin{tabular}{lll}
+        \toprule
+        Parameter & Symbol & Value \\
+        \midrule
+        Reference velocity & $\Uref$ & 10.998\,m/s \\
+        Reference height   & $\zref$ & 0.40\,m ($= H$) \\
+        Roughness length   & $\zo$   & 0.00125\,m \\
+        Friction velocity  & $u_*$   & 0.782\,m/s \\
+        Initial $k$        & $k_0$   & 2.04\,m$^2$/s$^2$ \\
+        Initial $\varepsilon$ & $\varepsilon_0$ & 17.1\,m$^2$/s$^3$ \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+\subsection{Solution Procedure and Convergence}
+
+Under-relaxation 0.3, 5 non-orthogonal correctors, up to 5000 iterations.
+Figure~\ref{fig:residuals} shows the convergence history. Residuals for
+$U_x$, $k$, and $\varepsilon$ reached $\sim10^{-5}$; $U_y$, $U_z$, and
+$p$ plateaued near $10^{-3}$, typical of steady RANS around bluff bodies
+in the separated wake \cite{montazeri2013}.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.90\textwidth]{figures/Fig_residuals.png}
+    \caption{Convergence history for the primary (med-coarse) simulation.}
+    \label{fig:residuals}
+\end{figure}
+
+\subsection{Pressure Coefficient Calculation}
+
+The corrected $\Cp$ subtracts the background ABL pressure:
+\begin{equation}
+    \Cp = \frac{p_\mathrm{building}(\mathbf{x}) - p_\infty(z)}{
+    0.5\,\Uref^2}
+\end{equation}
+where $p_\infty(z)$ is sampled at the inlet face at the same height,
+eliminating the streamwise ABL pressure gradient from the signal.
+
+%% ═══════════════════════════════════════════════════════════════════════════
+\section{Results and Discussion}
+%% ═══════════════════════════════════════════════════════════════════════════
+
+\subsection{Wind Tunnel Reference Data}
+
+Figure~\ref{fig:wt_contours} shows the TPU mean, positive extreme, negative
+extreme, and RMS $\Cp$ distributions. The windward face shows positive $\Cp$
+(0.1--0.8) concentrated at the upper leading-edge corner. The R-sideward
+face has a narrow positive strip near the leading edge transitioning to
+suction, characteristic of oblique separation. Both leeward and L-sideward
+faces show uniform suction.
+
+\begin{figure}[H]
+    \centering
+    \begin{subfigure}[b]{0.49\textwidth}
+        \includegraphics[width=\textwidth]{figures/Fig_WT_MEAN.png}
+        \caption{Mean $\Cp$.}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[b]{0.49\textwidth}
+        \includegraphics[width=\textwidth]{figures/Fig_WT_MAX.png}
+        \caption{Positive extreme $\hat{C}_p^+$.}
+    \end{subfigure}
+    \\[0.5em]
+    \begin{subfigure}[b]{0.49\textwidth}
+        \includegraphics[width=\textwidth]{figures/Fig_WT_MIN.png}
+        \caption{Negative extreme $\hat{C}_p^-$.}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[b]{0.49\textwidth}
+        \includegraphics[width=\textwidth]{figures/Fig_WT_RMS.png}
+        \caption{RMS $C_p^\mathrm{rms}$.}
+    \end{subfigure}
+    \caption{Wind tunnel $\Cp$ distributions (TPU, T114\_4,
+    $\theta=30^\circ$).}
+    \label{fig:wt_contours}
+\end{figure}
+
+\subsection{CFD Mean Pressure Coefficients}
+
+Figures~\ref{fig:cfd_contour} and~\ref{fig:wt_contour_mean} show the CFD
+and wind tunnel mean $\Cp$ contours respectively. The CFD correctly reproduces the qualitative pressure
+pattern: positive windward, negative leeward and L-sideward, and a
+near-zero to slightly negative R-sideward.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{figures/Fig_CFD_MEAN.png}
+    \caption{CFD mean $\Cp$ distribution on all four faces.
+    Primary result: med-coarse mesh ($\sim$62k cells),
+    $k$-$\varepsilon$ RANS, $\theta=30^\circ$.}
+    \label{fig:cfd_contour}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{figures/contour_of_local_wind_pressure_MEAN_30.jpg}
+    \caption{Wind tunnel mean $\Cp$ distribution on all four faces
+    (TPU database, T114\_4, $\theta=30^\circ$).}
+    \label{fig:wt_contour_mean}
+\end{figure}
+
+\subsection{Quantitative Validation}
+
+Table~\ref{tab:results} and Figure~\ref{fig:bar} compare the area-averaged
+$\Cp$ per face.
+
+\begin{table}[H]
+    \centering
+    \caption{Area-averaged mean $\Cp$: CFD (med-coarse) vs.\ wind tunnel.}
+    \label{tab:results}
+    \begin{tabular}{lcccc}
+        \toprule
+        Face & CFD $\Cp$ & WT $\Cp$ & $|\Delta \Cp|$ & Rel.\ error \\
+        \midrule
+        Windward   & $+0.712$ & $+0.456$ & $0.256$ & 56\% \\
+        R-Sideward & $-0.018$ & $-0.121$ & $0.103$ & 85\% \\
+        Leeward    & $-0.422$ & $-0.558$ & $0.136$ & 24\% \\
+        L-Sideward & $-0.444$ & $-0.630$ & $0.186$ & 30\% \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.80\textwidth]{figures/Fig_Cp_comparison.png}
+    \caption{Area-averaged $\Cp$ per face: CFD vs.\ wind tunnel. Face-averaged
+    hit rate: 50\%.}
+    \label{fig:bar}
+\end{figure}
+
+The face-averaged hit rate is \textbf{50\%} and the tap-level hit rate
+across all 400 taps is \textbf{32.2\%}. Figure~\ref{fig:perimeter} shows
+the $\Cp$ along the building perimeter at three heights, and
+Figure~\ref{fig:scatter} shows the tap-level scatter plot.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{figures/Fig_Cp_perimeter.png}
+    \caption{$\Cp$ vs perimeter position at $z/H = 0.25$, $0.50$, $0.75$.
+    Blue circles: CFD; red squares: wind tunnel.}
+    \label{fig:perimeter}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{figures/Fig_tap_scatter.png}
+    \caption{Tap-level $\Cp$ scatter (CFD vs.\ WT) at all 400 taps,
+    coloured by $z/H$.}
+    \label{fig:scatter}
+\end{figure}
+
+\subsection{Mesh Sensitivity Study}
+
+Table~\ref{tab:mesh_sens} and Figure~\ref{fig:mesh_sens} present the
+four-level mesh sensitivity study.
+
+\begin{table}[H]
+    \centering
+    \caption{Mesh sensitivity: area-averaged $\Cp$ and hit rates.}
+    \label{tab:mesh_sens}
+    \begin{tabular}{lcccccc}
+        \toprule
+        Mesh & Cells & Windward & R-Sideward & Leeward & L-Sideward
+             & Face HR \\
+        \midrule
+        Coarse       & $\sim$31k  & $+0.667$ & $-0.034$ & $-0.417$
+                                  & $-0.509$ & 75\%  \\
+        Med-Coarse   & $\sim$62k  & $+0.712$ & $-0.018$ & $-0.422$
+                                  & $-0.444$ & \textbf{50\%} \\
+        Medium       & $\sim$128k & $+0.709$ & $+0.154$ & $-0.411$
+                                  & $-0.466$ & 25\%  \\
+        Fine         & $\sim$430k & $+0.728$ & $+0.055$ & $-0.402$
+                                  & $-0.441$ & 0\%   \\
+        Wind Tunnel  & ---        & $+0.456$ & $-0.121$ & $-0.558$
+                                  & $-0.630$ & ---   \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{figures/Fig_mesh_sensitivity.png}
+    \caption{Mesh sensitivity: area-averaged $\Cp$ per face. Orange dashed
+    line = wind tunnel reference.}
+    \label{fig:mesh_sens}
+\end{figure}
+
+The coarse mesh achieves the highest face-averaged hit rate (75\%) by
+correctly predicting the sign of R-sideward. With increasing mesh
+refinement, the R-sideward prediction deteriorates. This is attributed
+to numerical diffusion on coarser meshes, which smears the leading-edge
+separated shear layer and approximates the time-averaged reattachment
+that steady RANS cannot resolve geometrically on finer meshes
+\cite{menter2003, blocken2015}. Leeward and L-sideward results are
+mesh-independent between medium and fine levels (change $<$5\%), confirming
+that discretisation error is not the dominant uncertainty source. The
+med-coarse mesh was selected as the primary result: it achieves the best
+overall balance with correct sign on all four faces.
+
+\subsection{Discussion}
+
+The CFD correctly predicts qualitative pressure patterns on all four faces.
+Leeward and L-sideward errors of 24--30\% are within the range reported
+for steady RANS at oblique angles \cite{tominaga2008, montazeri2013}.
+The windward overprediction (56\%) is partly due to stagnation-point
+turbulent kinetic energy overestimation by two-equation RANS models
+\cite{launder1974}. The tap-level hit rate of 32.2\% is below the 66\%
+threshold of Franke et al.\ \cite{franke2007}, consistent with the known
+accuracy ceiling of steady RANS at oblique incidence. Scale-resolving
+methods such as LES or DES would be required to improve accuracy on the
+separation faces \cite{blocken2015}.
+
+%% ═══════════════════════════════════════════════════════════════════════════
+\section{Conclusion}
+%% ═══════════════════════════════════════════════════════════════════════════
+
+A CFD simulation of mean surface pressure coefficients on the T114\_4
+high-rise building ($B{:}D{:}H=1{:}1{:}4$, $\theta=30^\circ$) was
+conducted using $k$-$\varepsilon$ RANS in OpenFOAM~8 and validated against
+the TPU wind tunnel database. A four-level mesh sensitivity study confirmed
+mesh independence of the leeward and L-sideward results while revealing
+that numerical diffusion on coarser meshes improves agreement on the
+leading-edge R-sideward face. The med-coarse mesh ($\sim$62k cells) was
+selected as the primary result, achieving a face-averaged hit rate of 50\%
+with correct sign prediction on all four faces. The remaining discrepancies
+are attributable to the known limitations of steady RANS at oblique wind
+angles; scale-resolving simulations are recommended for improved accuracy.
+
+\begin{thebibliography}{9}
+
+\bibitem{openfoam}
+OpenFOAM Foundation.
+\newblock \emph{OpenFOAM v8 User Guide}.
+\newblock \url{https://openfoam.org}, 2020.
+
+\bibitem{tpu_db}
+Tokyo Polytechnic University.
+\newblock \emph{TPU Aerodynamic Database for High-Rise Buildings}.
+\newblock \url{https://db.wind.arch.t-kougei.ac.jp/}, 2024.
+
+\bibitem{franke2007}
+J.~Franke, A.~Hellsten, H.~Schl\"{u}nzen, and B.~Carissimo.
+\newblock Best practice guideline for the CFD simulation of flows in the
+  urban environment.
+\newblock \emph{COST Action 732}, 2007.
+
+\bibitem{tominaga2008}
+Y.~Tominaga et al.
+\newblock AIJ guidelines for practical applications of CFD to pedestrian
+  wind environment around buildings.
+\newblock \emph{J.\ Wind Eng.\ Ind.\ Aerodyn.}, 96:1749--1761, 2008.
+
+\bibitem{montazeri2013}
+H.~Montazeri and B.~Blocken.
+\newblock CFD simulation of wind-induced pressure coefficients on buildings.
+\newblock \emph{Building and Environment}, 60:137--149, 2013.
+
+\bibitem{launder1974}
+B.~E.~Launder and D.~B.~Spalding.
+\newblock The numerical computation of turbulent flows.
+\newblock \emph{Comput.\ Methods Appl.\ Mech.\ Eng.}, 3:269--289, 1974.
+
+\bibitem{blocken2015}
+B.~Blocken.
+\newblock CFD for urban physics: Importance, scales, possibilities,
+  limitations and ten tips and tricks.
+\newblock \emph{Building and Environment}, 91:219--245, 2015.
+
+\bibitem{menter2003}
+F.~R.~Menter.
+\newblock Ten years of industrial experience with the SST turbulence model.
+\newblock \emph{Turbulence, Heat and Mass Transfer}, 4:625--632, 2003.
+
+\bibitem{vdi3783}
+Verein Deutscher Ingenieure.
+\newblock \emph{VDI 3783 Part 12}.
+\newblock VDI, D\"{u}sseldorf, 2000.
+
+\end{thebibliography}
+
+\end{document}

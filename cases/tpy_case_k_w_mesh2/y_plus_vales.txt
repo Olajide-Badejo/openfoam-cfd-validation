@@ -1,0 +1,12 @@
+69 iterations:
+
+No MRF models present
+
+No finite volume options present
+yPlus yPlus write:
+    writing object yPlus
+    patch lowerWall y+ : min = 30.819225, max = 1005.7331, average = 327.12089
+    patch Tower-Body y+ : min = 11.68282, max = 65.424436, average = 34.946222
+
+
+End

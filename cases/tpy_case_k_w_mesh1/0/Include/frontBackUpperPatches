@@ -1,0 +1,13 @@
+// Slip conditions for front, back and top boundaries of the domain.
+// These boundaries do not produce any boundary layer, which is correct
+// for the external ABL flow around the building.
+
+upperWall
+{
+    type            slip;
+}
+
+frontAndBack
+{
+    type            slip;
+}

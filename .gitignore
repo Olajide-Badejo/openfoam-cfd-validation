@@ -1,0 +1,369 @@
+# Comprehensive .gitignore for OpenFOAM CFD Project
+
+# ============================================================================
+# OpenFOAM Core Files (Computational Results - Large, Not Portable)
+# ============================================================================
+
+# Processor directories (MPI decomposed results)
+processor*/
+processorAll*/
+
+# Temporal directories (transient solutions)
+# OpenFOAM timestep folders are usually integer names (e.g. 1000/, 4000/, 5000/).
+# Keep 0/ as initial-condition setup, but ignore runtime timesteps >= 1.
+[0-9].*/
+[0-9][0-9].*/
+[0-9][0-9][0-9].*/
+[0-9][0-9][0-9][0-9].*/
+[0-9][0-9][0-9][0-9][0-9].*/
+cases/**/[1-9]*/
+cases/**/[1-9][0-9]*/
+cases/**/[1-9][0-9][0-9]*/
+cases/**/[1-9][0-9][0-9][0-9]*/
+cases/**/[1-9][0-9][0-9][0-9][0-9]*/
+
+# Post-processing output
+postProcessing/
+cases/**/postProcessing/
+
+# Generated mesh storage (reconstructable from blockMesh/snappyHexMesh dictionaries)
+cases/**/constant/polyMesh/
+cases/**/Constant/polyMesh/
+
+# Dynamic library compilation
+dynamicCode/
+
+# Object files and dependencies from mesh generation
+*.o
+*.a
+*.so
+*.dll
+
+# ============================================================================
+# OpenFOAM Utility Logs (Verbose, Regenerable)
+# ============================================================================
+
+log.*
+*.log
+
+# Mesh generation artifacts
+blockMeshDict.out
+snappyHexMeshDict.out
+
+# ============================================================================
+# Case Output Files (Large Results)
+# ============================================================================
+
+# ParaView state files (local to machine)
+*.pvsm
+
+# VTK/VTU output (can be regenerated)
+*.vtu
+*.vtk
+VTF*/
+
+# Deprecated domain decomposition
+domain*/
+
+# ============================================================================
+# IDE & Editor Artifacts
+# ============================================================================
+
+# VS Code
+.vscode/
+*.code-workspace
+
+# PyCharm
+.idea/
+*.iml
+*.iws
+
+# Sublime Text
+*.sublime-project
+*.sublime-workspace
+
+# Vim/Neovim
+*.sw[op]
+.*.sw[op]
+*~
+
+# Emacs
+*~
+\#*\#
+.\#*
+
+# Nano
+.nano_history
+
+# ============================================================================
+# Python & Data Analysis Artifacts
+# ============================================================================
+
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# C extensions
+*.so
+
+# Distribution / packaging
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+pip-wheel-metadata/
+share/python-wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+MANIFEST
+
+# Virtual environments
+venv/
+env/
+ENV/
+env.bak/
+venv.bak/
+.venv
+
+# Jupyter Notebook caches
+.ipynb_checkpoints
+*.ipynb
+
+# IPython
+profile_default/
+ipython_config.py
+
+# pytest
+.pytest_cache/
+htmlcov/
+
+# Sphinx documentation
+docs/_build/
+
+# Data analysis caches
+.cache/
+*.pkl
+*.pickle
+
+# ============================================================================
+# LaTeX & Documentation Build (Regenerable)
+# ============================================================================
+
+# LaTeX temporary files
+*.aux
+*.bbl
+*.blg
+*.fdb_latexmk
+*.fls
+*.fmt
+*.fot
+*.gaux
+*.glo
+*.gls
+*.glsdefs
+*.glsdb
+*.glsnew
+*.glsout
+*.glsprev
+*.glssyms
+*.glstex
+*.glswts
+*.glxdb
+*.gxg
+*.gxs
+*.ist
+*.loa
+*.loe
+*.lof
+*.log
+*.lon
+*.lot
+*.lox
+*.maf
+*.makefile
+*.meta
+*.mw
+*.myincrFB
+*.nls
+*.nlo
+*.nps
+*.out
+*.pax
+*.pdfSX
+*.pre
+*.ps
+*.run.xml
+*.sagetex.py
+*.sagetex.sage
+*.sagetex.scmd
+*.spl
+*.synctex.gz
+*.toc
+*.upa
+*.upb
+*.xcp
+*.xdy
+*.xmpdata
+
+# Biber
+*.bib.bak
+*.bcf
+
+# BibTeX
+*.bbl
+*.blg
+*.brf
+*.nlo
+
+# ============================================================================
+# OS-Specific Files
+# ============================================================================
+
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+
+# Windows
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+
+# ============================================================================
+# Simulation-Specific Exclusions
+# ============================================================================
+
+# Temporary mesh files
+*.msh
+*.msh1
+*.msh2
+
+# Salomé/Gmsh backup
+*.bak
+*.backup
+
+# ParaView temporary
+*.pvtu
+*.pvtm
+
+# Backup of OpenFOAM dictionaries
+*.orig
+*.bak.orig
+
+# ============================================================================
+# Large Data Files (Use Git LFS or provide link)
+# ============================================================================
+
+# Compressed archives of simulation results (document in README)
+*.tar.gz
+*.zip
+*.7z
+*.rar
+
+# HDF5 / MatLab data files (if exporting large datasets)
+*.h5
+*.hdf5
+*.mat
+*.asv
+
+# ============================================================================
+# User-Specific / Local Configuration
+# ============================================================================
+
+# Machine-specific settings
+.env
+.env.local
+.env.*.local
+
+# Local shell configuration
+.bashrc.local
+.profile.local
+
+# Custom aliases/functions
+.aliases
+
+# ============================================================================
+# Generated Files (Commonly Created During Runs)
+# ============================================================================
+
+# Temporary folders created during setup
+tmp/
+temp/
+tempFiles/
+
+# Cache directories
+.cache/
+cache/
+
+# Dependency wheels (pip wheel cache)
+*.dist-info/
+
+# ============================================================================
+# EXCEPTION: Files to KEEP in Repository
+# ============================================================================
+# (These override above exclusions)
+
+!.gitkeep              # Preserve directory structure
+!scripts/**/*.py       # Keep post-processing scripts
+!report/main.tex       # Keep LaTeX source (PDF generated)
+!data/**/*.csv         # Keep reference data & results tables
+!data/**/*.txt         # Keep numerical reference values
+!docs/**/*.md          # Keep documentation
+!*.md                  # Keep all markdown docs
+!.github/              # Keep GitHub workflows (CI/CD if added)
+!LICENSE               # Keep license file
+!SETUP.md
+!CONTRIBUTING.md
+!METHODOLOGY.md
+!REFERENCES.md
+!TURBULENCE_MODELS.md
+
+# ============================================================================
+# NOTES FOR OPTIMIZATION
+# ============================================================================
+#
+# Large Simulation Data Strategy:
+# ────────────────────────────────
+# 1. Use Git LFS for: processor*/ 0/ 4000/ 4500/ 5000/ directories
+#    Install: git lfs install && git lfs track "tpu_case_*/processor*" "tpu_case_*/[0-9]*"
+#
+# 2. Provide Download Link for: Final simulation results (~40GB per model)
+#    Store on institutional repository (RUB data portal) or Zenodo
+#
+# 3. Version Control (Small Files):
+#    ✓ Setup files (system/, constant/, 0/)
+#    ✓ Post-processing scripts
+#    ✓ Processed results (CSVs, summary tables)
+#    ✓ Documentation & report source
+#
+# Example Git LFS Configuration:
+# ──────────────────────────────
+# git lfs track "cases/tpu_case_*/processor*"
+# git lfs track "cases/tpu_case_*/[0-9]*"
+# git lfs track "cases/*/postProcessing/*.csv"
+# git add .gitattributes
+# git commit -m "Configure Git LFS for large simulation files"
+#
+# ============================================================================
+
+# Local backups / exported archives
+*_backup.zip
+*.7z
+

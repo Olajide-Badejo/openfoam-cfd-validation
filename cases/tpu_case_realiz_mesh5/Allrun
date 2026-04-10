@@ -1,0 +1,77 @@
+#!/bin/bash
+# Allrun — Full parallel workflow for TPU T114_4 case (30-degree wind direction)
+# Run from the case root directory. Uses 8 MPI ranks.
+#
+# Usage:
+#   chmod +x Allrun
+#   ./Allrun
+#
+# All steps are logged via runApplication (logs go to log.<toolname>).
+# The simpleFoam step uses tee so log.simpleFoam is written AND
+# printed to screen simultaneously — required by all_plots.py residual parser.
+
+cd "${0%/*}" || exit 1
+. "$WM_PROJECT_DIR/bin/tools/RunFunctions"
+
+NP=8  # number of MPI ranks — match numberOfSubdomains in decomposeParDict
+
+# ── 1. Rotate STL geometry ─────────────────────────────────────────────────
+echo "==> Rotating STL geometry by 30 degrees..."
+python3 rotate_stl.py \
+    constant/triSurface/Tower-Body.stl \
+    0.001 30 \
+    constant/triSurface/Tower-Body_rot30.stl
+
+# ── 2. Extract feature edges ───────────────────────────────────────────────
+echo "==> Running surfaceFeatures..."
+runApplication surfaceFeatures
+
+# ── 3. Background mesh ─────────────────────────────────────────────────────
+echo "==> Running blockMesh..."
+runApplication blockMesh
+
+# ── 4. Snapped mesh around building ───────────────────────────────────────
+echo "==> Running snappyHexMesh..."
+runApplication snappyHexMesh -overwrite
+
+# ── 5. Mesh quality check ──────────────────────────────────────────────────
+echo "==> Running checkMesh..."
+runApplication checkMesh
+
+# ── 6. Decompose for parallel run ──────────────────────────────────────────
+echo "==> Decomposing for $NP cores..."
+runApplication decomposePar -force
+
+# ── 7. Run simpleFoam in parallel ──────────────────────────────────────────
+# tee writes to log.simpleFoam AND prints to screen.
+# This is required so the residual parser in all_plots.py has a log file.
+echo "==> Running simpleFoam on $NP cores..."
+mpirun -np $NP $(getApplication) -parallel | tee log.simpleFoam
+
+# ── 8. Reconstruct decomposed case ────────────────────────────────────────
+echo "==> Reconstructing mesh..."
+runApplication reconstructParMesh -constant
+
+echo "==> Reconstructing fields..."
+runApplication reconstructPar
+
+# ── 9. Post-process all function objects in controlDict ────────────────────
+# This writes: postProcessing/computeDrag/0/forceCoeffs.dat
+#              postProcessing/tapProbes/...
+#              postProcessing/inletProbes/...
+echo "==> Running post-processing (all function objects)..."
+$(getApplication) -postProcess -latestTime
+
+# ── 10. y+ on building surface ────────────────────────────────────────────
+# Output: postProcessing/yPlus/<time>/yPlus.dat
+echo "==> Computing y+..."
+$(getApplication) -postProcess -func yPlus -latestTime
+
+# ── Done ──────────────────────────────────────────────────────────────────
+echo ""
+echo "==> Simulation complete."
+echo "    Solver log:    log.simpleFoam"
+echo "    Force coeffs:  postProcessing/computeDrag/0/forceCoeffs.dat"
+echo "    Tap probes:    postProcessing/tapProbes/"
+echo "    y+ summary:    postProcessing/yPlus/<time>/yPlus.dat"
+echo "    Other logs:    log.blockMesh  log.snappyHexMesh  log.checkMesh  etc."

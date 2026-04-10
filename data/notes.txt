@@ -1,0 +1,94 @@
+Mesh levels for k omega are different because they are more refined in the near wall region. (Justify this in the writeup as well)
+It's levels are Mesh 1 (106K) => Mesh 2 (210K) ==> Mesh 35 () ==> Mesh 3 (1.3M) ==> Mesh 4 () 
+
+
+For K epsilon and residual k epsilon
+Their levels are Mesh 1 (40K) => Mesh 2 (70K) ==> Mesh 3 (370K) ==> Mesh 35 (670K)  ==> Mesh 4 (1M)
+
+Use Cd, Cl, y+ and Cp,min to check convergence (Give justifications as to why we are using these to check convergence)
+
+I want to compare the time used for computation as well,
+so I have the yplus, the forceCoeff and the time in one text file. (Provide address here), 
+I want to make 5 (Cd, Cl, y+, Cp,min and time) separate plots in total comparing this
+
+Also, I have an image of the streamlines using the  Stream Tracer, ask for it (with the name you need me to save i as so it can fit into the main.tex) and I'll give you to integrate into the write up.
+
+______________________________________
+
+We still need to add the contour plot for rke, and discuss the contour plots in general.
+
+Also, for each model talk about the functions or classes used in the controlDict, fvSolution, fvSchemes, etc and why they were used. Ask, for data you need, I will give them to you.
+
+"As the mesh refines from Mesh 1 to Mesh 2 , the leeward error alone crosses
+the 0.15 threshold", aren't we suppose to use 0.25? check the entire write up and check sources, if it is 0.25, correct aacordinly, and tell me you have made the correction.
+
+You need to write an reference the images or collections of images used, don't just display the and do nothing.
+
+Also, is this enough to get a perfect grade for a masters case study in Germany? check accordingly and give solution or suggestions, also, don't forget to write every equation used and explain and stay why we are using them. Same with every other thing.
+
+Also, talk about convergence and why we choose a certain mesh we will choose for different models, also talk about why we couldn't use the same mesh for the 3 models and how we tailored or tuned the meshes to suit the models, what we tuned, etc.
+
+Also, I have given you the updated numerical values, so make the necessary changes, write the necessary words, etc, explain the difference between face hit rate and tap hit rate clearly, as well as their formulas, what it means and it's interpretation, as well as the appropriate references!
+
+Also, under the time, explain that I am running the simulation on an i7 14700K (33MB L3 cache and a total of 28MB L2 Cache with a max memory bandwidth of 89.6 GB/s) 32GB of RAM at 5600 MT/s, and explain just a bit, how that affects the time of the simulation run at different mesh sizes, for example (This is just an example, don't just copy it "P-Cores (8): These do the heavy math. Since they have higher clock speeds and better branching than E-cores, they finish the matrix iterations faster. Using only these 8 prevents the slower E-cores from "holding back" the rest of the team.Memory Bandwidth (The "Straw"): This is your biggest limit. Because you only have 2 channels, your 8 P-cores are likely "thirsty" for data. They can calculate faster than your RAM can feed them the 3M cells of FP64 data.L3 Cache (33MB): This acts as a "buffer" to solve the bandwidth issue. It stores the most active parts of your 3M mesh so the CPU doesn't have to reach out to the slow RAM every single nanosecond.") explain the mpi, c++ and openfoam HPC structure, make sure you do it professionally and scientifically, now like a blog writer or something, and you go straight to the point, so about cache misses, how the program has to wait to get data from ram, and the 33MB is not fully 33MB as my PC is also doing other things in background, CPU was fully utilised at ~95% utilization on average the entire time  etc.
+
+give citations everywhere necessary, don't make it bloated with citations though, but make it professional.
+
+Also remember, K omega has 5 mesh levels, while K epsilon and residual k epsilon has 6! so change that accordingly. 
+
+Do you need pictures? so you can write a better text, better explanation, etc? if so, what specific ones do you need? do no rewrite main.tex until you have gotten the pictures.
+
+Also, you need to change the entire mesh sensitivity you have right now, and do another based on the 5 parameters (Cp_min,  Cd, Cl, y+, time consumed), I also have the new numerical values with hit rates based on Franke 2007 attached
+
+
+After noting all these, you can rewrite the main.tex
+
+__________________________________________
+
+Make sure you don't overclaim and all your claims are backed up with the experiment or with reference, don't just pull anything from nowhere.
+
+Talk better about why the choosen mesh was choosen, and not refined further
+
+Also, indicate that on the residual plots, the left hand side is log scaled.
+
+Talk about how we handled the low y+ value on the k omega using a function in our fvSolution (or where relevant)
+
+Add a table of content page, add equations a probably a little provings for the k epsilon, realizable k epsilon and the k omega, using inline maths texts and symbols.
+
+Do you think it will be a good idea for me to reference the scripts used as well? the python scrips, the fcSolution, controlDict etc, in text while talking, like in italics or something professional.
+
+Also, I think Franke (2007) is from  VDI3783-9, so we can maybe say that in the write up?
+
+After noting all these, you can rewrite the main.tex
+
+I made a mistake with the hit rates, I will give you the update numbers now, so rewrite it, and make another conclusion discussion from it, edit the ones you've made before, don't just change the numbers.
+
+
+
+Updated for comparison for k epsilon ==> [    Model Mesh_label  Cells_approx      Cd       Cl  yplus_min_TowerBody  yplus_max_TowerBody  yplus_avg_TowerBody  Cp_min  WallClock_s  WallClock_min
+k-epsilon     Mesh 1         40000 1.35577  0.10608                19.40               590.73               141.91 -0.6347        543.0           9.05
+k-epsilon     Mesh 2         70000 1.35376  0.00803                13.80               639.18               122.76 -0.6498       1168.0          19.47
+k-epsilon     Mesh 3        370000 1.32808 -0.00222                 5.58               521.59                67.52 -0.6872       2096.0          34.93
+k-epsilon     Mesh 4        650000 1.33185  0.00612                 3.57               447.91                60.71 -0.6789       4025.0          67.08
+k-epsilon     Mesh 5       1000000 1.29249  0.03007                 2.43               402.58                56.01 -0.6337       5277.0          87.95
+k-epsilon     Mesh 6       3000000 1.30933  0.02494                 1.37               280.06                38.25 -0.6484      22364.0         372.73]
+__________________________________________
+
+Make a drawing showing the wind direction (with arrow), dimension of domain as well as the 
+
+Ask ______ to help you with the streamline
+
+Verify that the hit rate formula is correct
+
+Also, how is it implemented? is it for each of the values? so is it checking the 400 values?
+
+Update the code for the plot, so it can be plotted better
+
+I made a mistake in the hit rate calculation, it should be Diff <= 0.08 or Diff/Wt <= 0.25 REMEMBER !!!!!
+
+__________________________________________
+Then you can edit the main.tex for the VDI 3783-9
+
+Also, we need Fig_tap_scatter_k_epsilon.png to be in main.tex
+
+Fig_Cp_comparison.png          ← bar chart, all 3 models

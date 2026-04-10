@@ -1,0 +1,59 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+  =========                 |
+  \\      /  F ield         | OpenFOAM: The Open Source CFD Toolbox
+   \\    /   O peration     | Website:  https://openfoam.org
+    \\  /    A nd           | Version:  8
+     \\/     M anipulation  |
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       volVectorField;
+    location    "0";
+    object      U;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+// TPU T114_4: B=D=0.1m, H=0.4m, scale 1/400, alpha=1/4 (urban)
+// Uref = 10.9979 m/s at Zref = H = 0.4 m  (from Uh_AverageWindSpeed in .mat)
+// z0   = 0.00125 m  (full-scale z0=0.5m for alpha=1/4, scaled by 1/400)
+// Geometry rotated 30 deg => flow always in +x direction
+
+dimensions      [0 1 -1 0 0 0 0];
+
+internalField   uniform (10.9979 0 0);
+
+boundaryField
+{
+    inlet
+    {
+        type            atmBoundaryLayerInletVelocity;
+        flowDir         (1 0 0);
+        zDir            (0 0 1);
+        Uref            10.9979;
+        Zref            0.4;
+        z0              uniform 0.00125;
+        zGround         uniform 0.0;
+    }
+
+    outlet
+    {
+        type            inletOutlet;
+        inletValue      uniform (0 0 0);
+        value           $internalField;
+    }
+
+    lowerWall
+    {
+        type            noSlip;
+    }
+
+    Tower-Body
+    {
+        type            noSlip;
+    }
+
+    #include "include/frontBackUpperPatches"
+}
+
+// ************************************************************************* //

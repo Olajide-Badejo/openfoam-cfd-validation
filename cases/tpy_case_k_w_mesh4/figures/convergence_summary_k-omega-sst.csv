@@ -1,0 +1,6 @@
+Model,Mesh_label,Cells_approx,Cd,Cl,yplus_min_TowerBody,yplus_max_TowerBody,yplus_avg_TowerBody,Cp_min,WallClock_s,WallClock_min
+k-omega-sst,Mesh 1,106000,0.94239,0.17115,3.19,229.13,45.26,-0.5515,965.0,16.08
+k-omega-sst,Mesh 2,210000,0.98289,0.13462,1.76,190.69,40.56,-0.6135,1197.0,19.95
+k-omega-sst,Mesh 3,405000,0.99725,0.06031,2.17,138.85,31.53,-0.4981,2096.0,34.93
+k-omega-sst,Mesh 4,1300000,0.98905,0.10395,0.94,100.57,21.22,-0.5305,9610.0,160.17
+k-omega-sst,Mesh 5,3700000,1.00868,0.0787,0.76,84.8,18.41,-0.5775,27717.0,461.95

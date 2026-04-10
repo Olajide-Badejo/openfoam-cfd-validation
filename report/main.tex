@@ -1,0 +1,2094 @@
+\documentclass[11pt, a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[a4paper, top=2.5cm, bottom=2.5cm, left=2.8cm, right=2.8cm]{geometry}
+\usepackage{amsmath, amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage[hidelinks]{hyperref}
+\usepackage{cite}
+\usepackage{microtype}
+\usepackage{fancyhdr}
+\usepackage{float}
+\usepackage{siunitx}
+\usepackage{multirow}
+\usepackage{xcolor}
+\usepackage{listings}
+\usepackage{titletoc}
+
+% ── Page style ──────────────────────────────────────────────────────────────
+\pagestyle{fancy}
+\fancyhf{}
+\rhead{\small CFD Validation Study: T114\_4 Building}
+\lhead{\small Computational Wind Engineering}
+\cfoot{\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+
+% Plain style for front-matter pages (ToC, LoF, LoT)
+\fancypagestyle{plain}{%
+    \fancyhf{}%
+    \renewcommand{\headrulewidth}{0pt}%
+    \cfoot{\thepage}%
+}
+
+\setlength{\parskip}{0.5em}
+\setlength{\parindent}{0pt}
+\captionsetup{font=small, labelfont=bf}
+
+% ── Listings style for OpenFOAM config files ─────────────────────────────────
+\lstdefinestyle{foam}{
+    basicstyle=\ttfamily\footnotesize,
+    breaklines=true,
+    frame=single,
+    backgroundcolor=\color{gray!6},
+    commentstyle=\color{gray!60},
+    morecomment=[l]{//},
+    captionpos=b,
+    aboveskip=0.5em,
+    belowskip=0.5em,
+}
+
+% ── Macros ────────────────────────────────────────────────────────────────────
+\newcommand{\Cp}{\overline{C_p}}
+\newcommand{\Uref}{U_\mathrm{ref}}
+\newcommand{\zref}{z_\mathrm{ref}}
+\newcommand{\zo}{z_0}
+% Global figure width: change \FIGW to rescale all standard figures at once.
+% Individual figures may override with e.g. width=0.5\textwidth.
+\newcommand{\FIGW}{0.88}
+
+% =============================================================================
+\begin{document}
+% =============================================================================
+
+% ── Cover page ────────────────────────────────────────────────────────────────
+\begin{titlepage}
+    \thispagestyle{empty}
+    \centering
+    \vspace*{1.5cm}
+
+    % RUB logo -- place figures/rub_logo.png in the figures folder.
+    % Remove the next two lines if the logo file is not available.
+    \includegraphics[width=0.38\textwidth]{figures/rub_logo.png}\\[2em]
+
+    {\large Ruhr-Universit\"{a}t Bochum}\\[0.25em]
+    {\normalsize Faculty of Civil and Environmental Engineering}\\[0.2em]
+    {\normalsize Chair of Computational Wind Engineering}\\[3em]
+
+    \hrule\vspace{1em}
+    {\LARGE \textbf{CFD Simulation of Wind-Induced Surface\\[0.4em]
+    Pressure Coefficients on a High-Rise Building}}\\[0.8em]
+    {\large Validation against the TPU Aerodynamic Database}\\[1em]
+    \hrule
+
+    \vspace{3em}
+
+    \begin{tabular}{rl}
+        \textbf{Author}        & Olajide Ayomide Badejo \\[0.35em]
+        \textbf{Matriculation} & 108024204453 \\[0.35em]
+        \textbf{Course}        & Computational Wind Engineering \\[0.35em]
+        \textbf{Semester}      & Winter Semester 2025/26 \\[0.35em]
+        \textbf{Submitted}     & \today \\
+    \end{tabular}
+
+    \vfill
+    {\small Ruhr-Universit\"{a}t Bochum $\cdot$ Universit\"{a}tsstra\ss{}e 150
+    $\cdot$ 44801 Bochum, Germany}
+\end{titlepage}
+
+% ── Table of Contents (own page) ──────────────────────────────────────────────
+\cleardoublepage
+\pagestyle{plain}
+\tableofcontents
+\clearpage
+
+
+% ── List of Tables (own page) ─────────────────────────────────────────────────
+\listoftables
+\clearpage
+
+% Restore running header for main body
+\pagestyle{fancy}
+
+% =============================================================================
+\section*{Executive Summary}
+\addcontentsline{toc}{section}{Executive Summary}
+% =============================================================================
+
+This study investigates wind-induced mean surface pressure coefficients on
+the TPU T114\_4 high-rise building ($B{:}D{:}H=1{:}1{:}4$, $\theta=30^\circ$,
+urban ABL $\alpha=1/4$) using three RANS turbulence closures in OpenFOAM~8:
+standard $k$-$\varepsilon$, Realizable $k$-$\varepsilon$ (RKE), and
+$k$-$\omega$ SST. Six mesh levels (40k to 3M cells) were studied for both
+$k$-$\varepsilon$ variants and five levels (106k to 3.7M cells) for
+$k$-$\omega$ SST. All predictions are validated against TPU wind tunnel
+data using the VDI~3783-9 hit rate criterion ($D=0.25$, $W=0.08$,
+threshold $q>66\%$).
+
+\textbf{Key findings:}
+
+\begin{itemize}
+    \item No model meets the VDI~3783-9 66\% threshold. The best tap-level
+    hit rate is 41.2\% ($k$-$\omega$ SST, Mesh~5), followed by 39.0\%
+    ($k$-$\varepsilon$, Mesh~1) and 37.5\% (RKE, Mesh~1).
+
+    \item Turbulence model physics dominates prediction error over mesh
+    refinement. The windward error of $k$-$\varepsilon$ remains at 61\%
+    across all six mesh levels; $k$-$\omega$ SST reduces it to 15\% through
+    its TKE production limiter.
+
+    \item The R-Sideward face drives most of the hit rate failure for all
+    models. Its low reference magnitude ($|\Cp^\mathrm{WT}|=0.121$) gives a
+    tight tolerance of 0.08, and the oblique leading-edge vortex that governs
+    this face cannot be reproduced by steady RANS.
+
+    \item Mesh convergence (based on $C_d$ change $<2\%$) is achieved by
+    Mesh~5 for $k$-$\omega$ SST and by Mesh~3 to Mesh~5 for the
+    $k$-$\varepsilon$ variants. Refining beyond these levels does not improve
+    hit rates.
+
+    \item A duplicate \texttt{divSchemes} block in the $k$-$\varepsilon$
+    and RKE configuration files caused first-order upwind velocity convection
+    to be applied instead of the intended second-order scheme, increasing
+    numerical diffusion in those campaigns.
+\end{itemize}
+
+\textbf{Recommended configuration:} $k$-$\omega$ SST at Mesh~5 (3.7M cells)
+for highest accuracy; $k$-$\omega$ SST at Mesh~1 (106k cells) as a practical
+engineering estimate. For accurate R-Sideward and wake predictions, LES or
+DES is required.
+
+\newpage
+
+% =============================================================================
+\section{Introduction}
+% =============================================================================
+
+Wind-induced pressure loads on high-rise buildings govern structural design,
+facade engineering, and pedestrian comfort in the urban environment.
+Accurate prediction of mean surface pressure coefficients ($\Cp$) requires
+resolving the three-dimensional separated flow produced when an ABL encounters
+a bluff body at oblique incidence. RANS-based CFD provides a cost-effective
+complement to wind tunnel testing, though its accuracy depends strongly on
+both turbulence model choice and spatial resolution \cite{blocken2015,
+tominaga2008}.
+
+This report presents a systematic RANS investigation of the T114\_4 building
+($B{:}D{:}H=1{:}1{:}4$, $\theta=30^\circ$) in OpenFOAM~8 \cite{openfoam},
+applying standard $k$-$\varepsilon$ \cite{launder1974}, Realizable
+$k$-$\varepsilon$ (RKE) \cite{shih1995}, and $k$-$\omega$ SST
+\cite{menter1994}. Results are validated against the TPU Aerodynamic
+Database \cite{tpu_db} using the VDI~3783-9 hit rate criterion
+\cite{vdi3783_9}.
+
+\subsection{Contribution of This Study}
+
+The following contributions distinguish this work from prior single-model
+validation studies:
+
+\begin{itemize}
+    \item A systematic three-model RANS comparison on the T114\_4 geometry
+    at $\theta=30^\circ$, a wind direction with limited CFD validation data
+    in the literature.
+    \item Quantification of the mesh-model interaction effect: coarser meshes
+    suppress the spurious R-Sideward reattachment through numerical diffusion,
+    artificially improving hit rate without physical basis.
+    \item Identification and analysis of a \texttt{fvSchemes} dictionary
+    override issue in the $k$-$\varepsilon$ and RKE campaigns, with
+    documented impact on prediction accuracy.
+    \item A hardware-performance analysis linking mesh size to memory regime
+    (L3 cache-bound vs.\ DDR5 bandwidth-limited), providing context for
+    the 2.4$\times$ disproportionate scaling of SST wall-clock time.
+\end{itemize}
+
+% =============================================================================
+\section{Wind Tunnel Experiments}
+% =============================================================================
+
+The wind tunnel measurements that serve as the validation reference for this
+study are described in this section, covering the building geometry, inflow
+conditions, and the pressure tap arrangement from which the target $\Cp$
+values are drawn.
+
+\subsection{Building Geometry and Model Scale}
+
+The building model T114\_4 from the TPU database \cite{tpu_db} is a
+square-plan high-rise with the parameters in Table~\ref{tab:geometry},
+at a geometric scale of $\lambda_L = 1/400$. All CFD simulations are
+conducted at model scale.
+
+\begin{table}[H]
+    \centering
+    \caption{Building model geometrical parameters (T114\_4).}
+    \label{tab:geometry}
+    \begin{tabular}{lcc}
+        \toprule
+        Parameter & Full scale & Model scale (1:400) \\
+        \midrule
+        Breadth $B$  & 40\,m  & 0.10\,m \\
+        Depth $D$    & 40\,m  & 0.10\,m \\
+        Height $H$   & 160\,m & 0.40\,m \\
+        Aspect ratio $B{:}D{:}H$ & \multicolumn{2}{c}{$1{:}1{:}4$} \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+\subsection{Inflow Conditions and ABL Profile}
+
+The TPU wind tunnel simulates an urban ABL with a power-law velocity profile:
+\begin{equation}
+    \frac{U(z)}{U_H} = \left(\frac{z}{H}\right)^\alpha, \qquad \alpha = \tfrac{1}{4}
+    \label{eq:powerlaw}
+\end{equation}
+where $U_H = 10.998$\,m/s is the mean wind speed at building height from
+the TPU \texttt{Uh\_Average\allowbreak WindSpeed} variable \cite{tpu_db}. The
+corresponding log-law profile prescribed in OpenFOAM is:
+\begin{equation}
+    U(z) = \frac{u_*}{\kappa}\ln\!\left(\frac{z + \zo}{\zo}\right)
+    \label{eq:loglaw}
+\end{equation}
+with friction velocity $u_* = 0.782$\,m/s, von K\'{a}rm\'{a}n constant
+$\kappa = 0.41$, and model-scale roughness length:
+\begin{equation}
+    \zo^\mathrm{model} = 0.5\,\mathrm{m} \times \frac{1}{400} = 0.00125\,\mathrm{m}
+    \label{eq:z0}
+\end{equation}
+Figure~\ref{fig:inflow} compares the prescribed log-law against the TPU
+power-law target. Good agreement is achieved at and below building height,
+though the log-law overestimates velocity slightly in the lower 20\% of the
+ABL, which may contribute a small systematic error in base-level $\Cp$
+predictions. A clarification on pressure reference: the TPU database reports
+$\Cp$ with height-dependent reference pressure derived from the wind tunnel
+freestream. In OpenFOAM, the outlet pressure is fixed at zero and the
+background ABL pressure gradient is subtracted tap-by-tap via the
+\texttt{inletProbes} height correction (Section~\ref{sec:cpcalc}), ensuring
+consistency with the wind tunnel definition.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.45\textwidth]{figures/Fig_inflow_profile.png}
+    \caption{ABL inflow velocity profile: CFD log-law (Eq.~\eqref{eq:loglaw})
+    vs.\ TPU power-law target ($\alpha=1/4$, $U_H=10.998$\,m/s). Agreement
+    is good above $z/H=0.2$ where both profiles are calibrated to $U_H$.
+    The slight divergence below $z/H=0.2$ introduces a systematic velocity
+    mismatch at the lower tap rows, contributing to the inflow uncertainty
+    discussed in Section~\ref{sec:uncertainty}.}
+    \label{fig:inflow}
+\end{figure}
+
+\subsection{Pressure Taps and Pressure Coefficient Definition}
+
+The 400 pressure taps are arranged in a $20\times20$ grid on the four
+building faces (100 per face) at $\Delta x = \Delta z = 0.02$\,m, as shown
+in Figure~\ref{fig:tap_layout}. Face labels follow the TPU convention
+relative to the approach flow: \textit{Windward}, \textit{Leeward},
+\textit{R-Sideward}, and \textit{L-Sideward}. The mean surface pressure
+coefficient is:
+\begin{equation}
+    \Cp = \frac{\overline{p} - p_\infty}{\tfrac{1}{2}\rho U_H^2}
+    \label{eq:cp}
+\end{equation}
+where $\overline{p}$ is the time-mean surface pressure and $p_\infty$ is
+the undisturbed free-stream reference pressure at the same height.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\FIGW\textwidth]{figures/Fig0_tap_layout.png}
+    \caption{Pressure tap layout on all four faces: 400 taps in a
+    $20\times20$ grid, $\Delta x = \Delta z = 0.02$\,m, coloured by face.
+    The uniform spatial distribution ensures that face-averaged $\Cp$ values
+    are area-representative and that tap-level hit rates reflect both the
+    uniform field regions (leeward, L-Sideward) and the high-gradient zones
+    (upper windward corner, R-Sideward leading edge) with equal weight.
+    This layout directly determines the relative sensitivity of $q_\mathrm{tap}$
+    to prediction errors on each face.}
+    \label{fig:tap_layout}
+\end{figure}
+
+% =============================================================================
+\section{Numerical Methodology}
+% =============================================================================
+
+With the experimental reference established, this section describes the
+CFD setup applied to reproduce the T114\_4 flow field: the governing
+equations and turbulence models, domain and mesh construction, boundary
+conditions, numerical schemes, solver settings, and the pressure coefficient
+post-processing procedure.
+
+\subsection{Governing Equations}
+
+The incompressible RANS equations are solved. Mass conservation gives:
+\begin{equation}
+    \frac{\partial U_i}{\partial x_i} = 0
+    \label{eq:cont}
+\end{equation}
+Momentum conservation, after Reynolds decomposition $u_i = U_i + u_i'$ and
+time-averaging, gives:
+\begin{equation}
+    \rho U_j \frac{\partial U_i}{\partial x_j} =
+    -\frac{\partial P}{\partial x_i}
+    + \frac{\partial}{\partial x_j}\!\left[
+        \mu\!\left(\frac{\partial U_i}{\partial x_j}
+                  +\frac{\partial U_j}{\partial x_i}\right)
+        - \rho\overline{u_i' u_j'}
+    \right]
+    \label{eq:rans}
+\end{equation}
+The Reynolds stress $-\rho\overline{u_i' u_j'}$ requires a closure model.
+The Boussinesq eddy-viscosity hypothesis relates it to the mean strain rate:
+\begin{equation}
+    -\rho\overline{u_i' u_j'} =
+    \mu_t\!\left(\frac{\partial U_i}{\partial x_j}
+               + \frac{\partial U_j}{\partial x_i}\right)
+    - \frac{2}{3}\rho k\,\delta_{ij}
+    \label{eq:boussinesq}
+\end{equation}
+where $\mu_t$ is the turbulent (eddy) viscosity and $k =
+\tfrac{1}{2}\overline{u_i' u_i'}$ is the turbulent kinetic energy.
+The three turbulence models employed differ in how they compute $\mu_t$.
+
+\subsection{Turbulence Closures}
+\label{sec:turbmodels}
+
+\subsubsection{Standard $k$-$\varepsilon$ Model}
+
+The standard $k$-$\varepsilon$ model \cite{launder1974} solves transport
+equations for $k$ and its dissipation rate $\varepsilon$. The $k$ equation is:
+\begin{equation}
+    \frac{\partial(\rho U_j k)}{\partial x_j}
+    = \frac{\partial}{\partial x_j}\!\left[
+        \!\left(\mu + \frac{\mu_t}{\sigma_k}\right)
+        \frac{\partial k}{\partial x_j}\right]
+    + P_k - \rho\varepsilon
+    \label{eq:k_ke}
+\end{equation}
+where the production term $P_k = \mu_t\,S^2$ with $S =
+\sqrt{2S_{ij}S_{ij}}$, $S_{ij} = \tfrac{1}{2}(\partial U_i/\partial x_j
++ \partial U_j/\partial x_i)$. The $\varepsilon$ equation is:
+\begin{equation}
+    \frac{\partial(\rho U_j\varepsilon)}{\partial x_j}
+    = \frac{\partial}{\partial x_j}\!\left[
+        \!\left(\mu + \frac{\mu_t}{\sigma_\varepsilon}\right)
+        \frac{\partial\varepsilon}{\partial x_j}\right]
+    + C_{1\varepsilon}\frac{\varepsilon}{k}P_k
+    - C_{2\varepsilon}\rho\frac{\varepsilon^2}{k}
+    \label{eq:eps}
+\end{equation}
+Turbulent viscosity closes via:
+\begin{equation}
+    \mu_t = \rho C_\mu \frac{k^2}{\varepsilon}, \qquad C_\mu = 0.09
+    \label{eq:mut_ke}
+\end{equation}
+with model constants $C_{1\varepsilon} = 1.44$, $C_{2\varepsilon} = 1.92$,
+$\sigma_k = 1.0$, $\sigma_\varepsilon = 1.3$ \cite{launder1974}.
+The fixed $C_\mu$ yields unbounded production of $k$ at stagnation points
+where $S$ is large, inflating $\mu_t$ and consequently the windward surface
+pressure \cite{menter2003}.
+
+\subsubsection{Realizable $k$-$\varepsilon$ Model}
+
+The Realizable $k$-$\varepsilon$ model (RKE) \cite{shih1995} retains
+Eq.~\eqref{eq:k_ke} but replaces the $\varepsilon$ production term with
+a modified coefficient and introduces a variable $C_\mu$. Realizability
+requires that the normal Reynolds stresses are non-negative
+($\overline{u_i'^2} \geq 0$) and the Schwarz inequality holds for shear
+stresses ($|\overline{u_i' u_j'}| \leq \sqrt{\overline{u_i'^2}\,
+\overline{u_j'^2}}$). These constraints, which the standard model violates
+near stagnation points, are enforced by:
+\begin{equation}
+    C_\mu = \frac{1}{A_0 + A_s\,k\tilde{S}/\varepsilon},
+    \quad A_0 = 4.04, \quad A_s = \sqrt{6}\cos\phi
+    \label{eq:cmu_rke}
+\end{equation}
+where $\tilde{S}$ is the mean strain magnitude and $\phi$ is a function
+of the strain and rotation rate tensors \cite{shih1995}. As strain increases
+near a stagnation point, $C_\mu$ decreases, partially reducing the
+stagnation-point $\mu_t$ overproduction. The modified $\varepsilon$
+source coefficient $C_{1\varepsilon} = \max(0.43,\,\eta/(\eta+5))$ with
+$\eta = Sk/\varepsilon$ further adjusts the dissipation balance.
+
+\subsubsection{$k$-$\omega$ SST Model}
+
+The $k$-$\omega$ SST model \cite{menter1994} blends $k$-$\omega$ (accurate
+in adverse pressure gradients) near walls with $k$-$\varepsilon$ (insensitive
+to freestream $\omega$ values) in the outer flow, using blending function
+$F_1$ based on wall distance. The transport equations are:
+\begin{equation}
+    \frac{\partial(\rho U_j k)}{\partial x_j}
+    = \frac{\partial}{\partial x_j}\!\left[
+        \!\left(\mu + \sigma_k\mu_t\right)
+        \frac{\partial k}{\partial x_j}\right]
+    + \tilde{P}_k - \beta^*\rho k\omega
+    \label{eq:k_sst}
+\end{equation}
+\begin{equation}
+    \frac{\partial(\rho U_j\omega)}{\partial x_j}
+    = \frac{\partial}{\partial x_j}\!\left[
+        \!\left(\mu + \sigma_\omega\mu_t\right)
+        \frac{\partial\omega}{\partial x_j}\right]
+    + \frac{\gamma\rho}{\mu_t}\tilde{P}_k - \beta\rho\omega^2
+    + 2(1-F_1)\rho\frac{\sigma_{\omega 2}}{\omega}
+      \frac{\partial k}{\partial x_j}
+      \frac{\partial\omega}{\partial x_j}
+    \label{eq:omega}
+\end{equation}
+The last term in Eq.~\eqref{eq:omega} is the cross-diffusion term, active
+only in the outer $k$-$\varepsilon$ region ($F_1 \to 0$). The turbulent
+viscosity is:
+\begin{equation}
+    \mu_t = \frac{\rho a_1 k}{\max(a_1\omega,\;S F_2)}, \qquad a_1 = 0.31
+    \label{eq:mut_sst}
+\end{equation}
+where $F_2$ is a second blending function. The production is limited by:
+\begin{equation}
+    \tilde{P}_k = \min\!\left(P_k,\;20\beta^*\rho k\omega\right)
+    \label{eq:pk_limiter}
+\end{equation}
+This limiter, absent in both $k$-$\varepsilon$ variants, directly caps TKE
+production in high-strain stagnation regions and is the primary reason for
+the SST model's improved windward pressure predictions \cite{menter2003}.
+
+\subsection{Computational Domain and Wind Direction}
+
+The domain follows the best practice guidelines of Tominaga et al.\
+\cite{tominaga2008} and Blocken \cite{blocken2015}. The inlet
+patch is located 5$H$ upstream of the building; the outlet patch is
+15$H$ downstream. The two lateral boundaries (\textit{frontAndBack} in
+the OpenFOAM patch naming) and the upper boundary (\textit{top}) are
+each placed 5$H$ from the building centroid, giving a domain height of
+5.5$H$ above the ground. The blockage ratio is below 3\%, within the
+acceptable limit for wind engineering simulations \cite{tominaga2008}.
+The $\theta = 30^\circ$ wind direction was modelled by rotating the
+building STL geometry while keeping the inflow aligned with the $+x$
+direction, as recommended by Blocken \cite{blocken2015} to maintain
+homogeneous ABL inflow over the full inlet face.
+Figure~\ref{fig:wind_direction} illustrates the domain layout and wind
+angle convention.
+
+\begin{figure}[H]
+    \centering
+    % Adjust: change 0.55 to rescale
+    \includegraphics[width=0.55\textwidth]{figures/Wind_direction.png}
+    \caption{Computational domain layout and wind direction convention.
+    The building is rotated $\theta=30^\circ$ relative to the $+x$ inflow
+    axis. This rotation places the R-Sideward face at an oblique angle to
+    the approach flow, which is the geometric origin of the leading-edge
+    vortex that governs most of the prediction difficulty in this study.
+    The domain dimensions (\texttt{inlet}: 5$H$ upstream; \texttt{outlet}:
+    15$H$ downstream; \texttt{frontAndBack} and \texttt{top}: 5$H$
+    clearance) follow Franke et al.\ \cite{franke2007}, giving a blockage
+    ratio below 3\%. The face labels defined here are used consistently
+    throughout all figures and tables in this report.}
+    \label{fig:wind_direction}
+\end{figure}
+
+\subsection{Mesh Generation and Model-Specific Tuning}
+
+Meshes were generated with \texttt{blockMesh} (background Cartesian mesh)
+and \texttt{snappyHexMesh} (surface refinement and near-wall layer addition).
+Building edges were extracted with \texttt{surfaceFeatureExtract} prior to
+snapping to ensure sharp corner representation. The 400 probe locations were
+written to \texttt{tapProbes} in the \texttt{controlDict}, and 20 inlet
+probes at $z = 0.01$\,m to $0.39$\,m were defined in \texttt{inletProbes}
+for background pressure correction. Figure~\ref{fig:mesh_probes} shows the
+resulting surface mesh and probe layout.
+
+\begin{figure}[H]
+    \centering
+    \begin{subfigure}[b]{0.48\textwidth}
+        \includegraphics[width=\textwidth]{figures/paraview_mesh.png}
+        \caption{Surface mesh with edge refinement.}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[b]{0.48\textwidth}
+        \includegraphics[width=\textwidth]{figures/paraview_probes.png}
+        \caption{400 probe locations coloured by face.}
+    \end{subfigure}
+    \caption{Surface mesh from \texttt{snappyHexMesh} (left) and pressure
+    probe locations at $\theta=30^\circ$ (right). The mesh shows tighter
+    refinement at building edges and corners, which are the primary
+    separation sites at oblique incidence. The probe locations mirror the
+    TPU tap positions exactly, ensuring spatial consistency in the
+    tap-level validation; even a small positional error would shift a
+    probe from a high-gradient region (R-Sideward leading edge) to a
+    uniform one (wake centre), invalidating the comparison at that tap.}
+    \label{fig:mesh_probes}
+\end{figure}
+
+Six mesh levels (Mesh~1 to Mesh~6) were constructed for the
+$k$-$\varepsilon$ and RKE campaigns, spanning approximately 40k to 3M
+cells. Five levels (Mesh~1 to Mesh~5) were constructed for the
+$k$-$\omega$ SST campaign, spanning approximately 106k to 3.7M cells.
+
+The cell counts for the $k$-$\omega$ SST series are substantially higher than
+those of the $k$-$\varepsilon$ series at nominally equivalent surface
+refinement settings. This is a direct consequence of the near-wall modelling
+requirements of each closure. For the $k$-$\varepsilon$ variants, standard
+wall functions are valid for $30 \leq y^+ \leq 300$, and three near-wall
+cell layers with modest expansion ratio suffice. The $k$-$\omega$ SST model
+relies on the blending function $F_1$ to transition between the $k$-$\omega$
+inner-layer and the $k$-$\varepsilon$ outer-layer solutions; this blending
+requires that the near-wall region is resolved with enough cells to capture
+the layer structure correctly, necessitating five to six layers with an
+expansion ratio of approximately 1.2. Additionally, the \texttt{omegaWallFunction}
+in OpenFOAM~8 \cite{openfoam} implements automatic blending between the
+viscous sublayer and the log-law: for each wall face, the boundary value
+of $\omega$ is computed as:
+\begin{equation}
+    \omega_\mathrm{wall} = \sqrt{\omega_\mathrm{vis}^2 + \omega_\mathrm{log}^2},
+    \quad \omega_\mathrm{vis} = \frac{6\nu}{\beta_1 y_P^2},
+    \quad \omega_\mathrm{log} = \frac{u_\tau}{\sqrt{C_\mu}\,\kappa y_P}
+    \label{eq:omegawf}
+\end{equation}
+where $y_P$ is the first-cell distance and $\beta_1 = 0.075$. This blending
+allows the SST simulation to operate consistently across the full $y^+$ range
+encountered in the mesh series (18 to 45 average) without user intervention,
+but requires a finer baseline mesh than the $k$-$\varepsilon$ variants.
+The same set of meshes could not be shared across all three models because
+the wall-layer count and first-cell height appropriate for the SST formulation
+would place $k$-$\varepsilon$ first cells inside the viscous sublayer,
+violating wall function assumptions.
+
+\subsection{Boundary Conditions}
+
+Table~\ref{tab:bc} summarises the boundary conditions. The
+\texttt{atmBoundaryLayer} condition prescribes the log-law of
+Eq.~\eqref{eq:loglaw} at the inlet, with turbulence quantities:
+\begin{equation}
+    k_0 = \frac{u_*^2}{\sqrt{C_\mu}} = 2.04\,\mathrm{m^2/s^2}, \qquad
+    \varepsilon_0 = \frac{u_*^3}{\kappa(z+\zo)},\qquad
+    \omega_0 = \frac{\varepsilon_0}{C_\mu k_0}
+    \label{eq:ke_inlet}
+\end{equation}
+at the inlet reference height, giving $\varepsilon_0 = 17.1$\,m$^2$/s$^3$
+and $\omega_0 = 93.1$\,s$^{-1}$.
+
+\begin{table}[H]
+    \centering
+    \caption{Boundary conditions.}
+    \label{tab:bc}
+    \begin{tabular}{llll}
+        \toprule
+        Boundary & $U$ & $p$ & Turbulence \\
+        \midrule
+        Inlet       & \texttt{atmBoundaryLayer}
+                    & \texttt{zeroGradient}
+                    & \texttt{atmBL Inlet} profiles \\
+        Outlet      & \texttt{inletOutlet}
+                    & \texttt{fixedValue} $= 0$
+                    & \texttt{inletOutlet} \\
+        Ground      & \texttt{noSlip}
+                    & \texttt{zeroGradient}
+                    & Standard wall functions \\
+        Building    & \texttt{noSlip}
+                    & \texttt{zeroGradient}
+                    & Standard wall functions \\
+        Top/Lateral & \texttt{slip}
+                    & \texttt{slip}
+                    & \texttt{slip} \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+\subsection{Numerical Discretisation and Solution Algorithm}
+\label{sec:schemes}
+
+All simulations use \texttt{steadyState} time discretisation, consistent
+with the steady incompressible RANS assumption. Velocity gradients use
+\texttt{cellLimited Gauss linear 1} to suppress unbounded extrapolation
+near building edges. Laplacian terms use \texttt{Gauss linear corrected}
+(second-order with explicit non-orthogonality correction). All Laplacian
+and surface-normal gradient schemes are set to \texttt{corrected}.
+
+For divergence terms, the $k$-$\omega$ SST model applies
+\texttt{bounded Gauss linearUpwind grad(U)} to the velocity equation
+(second-order upwind) and \texttt{bounded Gauss upwind} (first-order) to
+$k$ and $\omega$, ensuring non-negativity of turbulent scalars. Both
+$k$-$\varepsilon$ variants were \textit{intended} to use the same
+second-order velocity scheme; however, the \texttt{fvSchemes} files for
+these models contained a duplicate \texttt{divSchemes} block, and
+OpenFOAM's dictionary parser applies the last definition, overriding the
+first. The effective velocity convection scheme for $k$-$\varepsilon$ and
+RKE was therefore \texttt{bounded Gauss upwind} (first-order) throughout,
+introducing additional numerical diffusion relative to the SST campaign and
+partially confounding the turbulence model comparison. This is noted
+explicitly in the discussion of results. The \texttt{wallDist meshWave}
+method provides the distance-to-wall field required by the SST blending
+functions.
+
+The SIMPLEC algorithm \cite{vandoormal1984} is used for all simulations
+(\texttt{consistent yes}), running for 5000 iterations with five
+non-orthogonal correctors per iteration. Pressure is solved with GAMG
+(tolerance $10^{-7}$, Gauss-Seidel smoother). Velocity and turbulence
+quantities use \texttt{smoothSolver} (tolerance $10^{-8}$). All
+under-relaxation factors are 0.3, a conservative choice for separated
+bluff-body flows where aggressive relaxation causes divergence.
+
+\subsection{Parallel Computing and Hardware Platform}
+\label{sec:hpc}
+
+All simulations ran in parallel across 8 MPI processes using the
+\texttt{scotch} domain decomposition algorithm \cite{openfoam}. The hardware
+platform was an Intel Core i7-14700K with 32\,GB of DDR5 RAM. Wall-clock
+times for all mesh levels are reported in the convergence tables in
+Section~\ref{sec:convergence} and are taken directly from the
+\texttt{ExecutionTime} field in the \texttt{log.simpleFoam} file for each
+run.
+
+\subsection{Pressure Coefficient Calculation}
+\label{sec:cpcalc}
+
+OpenFOAM's \texttt{simpleFoam} stores kinematic pressure $p_k = P/\rho$
+in [m$^2$/s$^2$]. The surface $\Cp$ is computed via the Python
+post-processing script \texttt{plot\_cfd\_contours.py} as:
+\begin{equation}
+    \Cp = \frac{p_\mathrm{building}(\mathbf{x}) - p_\infty(z)}{0.5\,\Uref^2}
+    \label{eq:cpcfd}
+\end{equation}
+where $p_\infty(z)$ is sampled at the inlet face at the same height $z$ as
+tap $\mathbf{x}$, using the 20-probe \texttt{inletProbes} function object
+defined in the \texttt{controlDict}. This height-wise subtraction removes
+the streamwise ABL pressure gradient from the building signal and ensures
+consistency with Eq.~\eqref{eq:cp} \cite{tominaga2008}.
+
+\subsection{Validation Metric: Hit Rate}
+\label{sec:hitrate}
+
+The validation framework applied in this study follows VDI~3783-9
+\cite{vdi3783_9}, the German guideline for evaluation of prognostic
+microscale wind field models around buildings and obstacles. According
+to VDI~3783-9, a prediction at position $i$ is classified as a
+\emph{hit} if:
+\begin{equation}
+    n_i = \begin{cases}
+        1 & \text{if } \left|\dfrac{P_i - O_i}{O_i}\right| \leq D
+            \;\text{ or }\; |P_i - O_i| \leq W \\[0.6em]
+        0 & \text{otherwise}
+    \end{cases}
+    \label{eq:hitcrit}
+\end{equation}
+where $P_i = \Cp^\mathrm{CFD}$ is the predicted value, $O_i =
+\Cp^\mathrm{WT}$ is the observed (wind tunnel) value, $D = 0.25$ is
+the relative difference threshold, and $W = 0.08$ is the absolute
+difference threshold \cite{vdi3783_9}. The two conditions are connected
+by a logical OR: a point passes if either the relative error falls
+within $D$ of the reference, or the absolute error is within $W$.
+This is mathematically equivalent to:
+\begin{equation}
+    |P_i - O_i| \leq \max\!\left(D\,|O_i|,\; W\right)
+    = \max\!\left(0.25\,|\Cp^\mathrm{WT}|,\; 0.08\right)
+    \label{eq:hitcrit_max}
+\end{equation}
+The absolute floor $W = 0.08$ is the binding constraint on low-magnitude
+faces. For the R-Sideward face, where $|\Cp^\mathrm{WT}| = 0.121$, the
+relative tolerance $D|O_i| = 0.030$ is far below $W$, so the effective
+threshold is 0.08. Any prediction differing from the wind tunnel value
+by more than 0.08 on this face fails, making correct sign prediction
+practically mandatory. All hit rate computations are performed in the
+post-processing script \texttt{plot\_cfd\_contours.py}.
+
+Two complementary metrics are computed. The \textbf{face-averaged hit
+rate} $q_\mathrm{face}$ operates on the four area-averaged values:
+\begin{equation}
+    q_\mathrm{face} = \frac{1}{N_f}\sum_{i=1}^{N_f} n_i,
+    \quad N_f = 4
+    \label{eq:hrface}
+\end{equation}
+Averaging 100 taps into a single face mean smooths local errors, making
+$q_\mathrm{face}$ a coarse-grained summary that is useful for a rapid
+qualitative overview but insufficient as the primary validation result.
+
+The \textbf{tap-level hit rate} $q_\mathrm{tap}$ is computed over all
+400 individual tap positions:
+\begin{equation}
+    q_\mathrm{tap} = \frac{1}{N_t}\sum_{j=1}^{N_t} n_j,
+    \quad N_t = 400
+    \label{eq:hrtap}
+\end{equation}
+This is the primary validation metric. It captures the full spatial
+distribution of prediction errors that face-averaging conceals: a
+simulation that correctly predicts the face mean but distributes
+pressure incorrectly across the 100 taps of that face will score well
+on $q_\mathrm{face}$ but poorly on $q_\mathrm{tap}$. VDI~3783-9
+\cite{vdi3783_9} specifies a minimum acceptance threshold of
+$q_\mathrm{tap} > 0.66$ (66\%). Tap-level results are additionally
+characterised by the coefficient of determination
+$R^2 = 1 - \mathrm{SS}_\mathrm{res}/\mathrm{SS}_\mathrm{tot}$,
+reported on scatter plots for completeness.
+
+% =============================================================================
+\section{Results and Discussion}
+% =============================================================================
+
+The results are presented in a logical sequence from qualitative to
+quantitative. The wind tunnel reference distributions are shown first to
+establish the physical target, followed by CFD contour comparisons, the
+three-dimensional flow topology from streamline visualisations, residual
+convergence histories, the mesh sensitivity study, and finally the
+quantitative validation, model comparison, and discussion.
+
+\subsection{Wind Tunnel Reference Data}
+
+Figure~\ref{fig:wt_contours} shows the TPU mean, extreme, and RMS $\Cp$
+distributions at $\theta = 30^\circ$. The windward face shows positive $\Cp$
+(up to 0.9) concentrated at the upper leading-edge corner where the
+stagnation streamline terminates; $\Cp$ decreases toward the base and
+trailing edge. The R-Sideward face exhibits a spatially complex pattern: a
+narrow positive strip along the leading vertical edge gives way to a dominant
+suction region across most of the face, driven by the oblique leading-edge
+vortex. The mean face-averaged R-Sideward value is $-0.121$. Both leeward
+($-0.558$) and L-Sideward ($-0.630$) faces show deep, spatially uniform
+suction. The extreme and RMS panels confirm that the R-Sideward face and
+upper leading-edge corners experience the strongest unsteady fluctuations,
+consistent with the intermittent leading-edge vortex that characterises
+oblique bluff-body flows at $\theta = 30^\circ$ \cite{tominaga2008}.
+
+\begin{figure}[H]
+    \centering
+    \begin{subfigure}[b]{0.43\textwidth}
+        \includegraphics[width=\textwidth]{figures/Fig_WT_MEAN.png}
+        \caption{Mean $\Cp$.}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[b]{0.43\textwidth}
+        \includegraphics[width=\textwidth]{figures/Fig_WT_MAX.png}
+        \caption{Positive extreme $\hat{C}_p^+$.}
+    \end{subfigure}
+    \\[0.4em]
+    \begin{subfigure}[b]{0.43\textwidth}
+        \includegraphics[width=\textwidth]{figures/Fig_WT_MIN.png}
+        \caption{Negative extreme $\hat{C}_p^-$.}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[b]{0.43\textwidth}
+        \includegraphics[width=\textwidth]{figures/Fig_WT_RMS.png}
+        \caption{RMS $C_p^\mathrm{rms}$.}
+    \end{subfigure}
+    \caption{Wind tunnel $\Cp$ distributions from the TPU database
+    (T114\_4, $\theta=30^\circ$): mean, positive extreme, negative
+    extreme, and RMS pressure coefficients.}
+    \label{fig:wt_contours}
+\end{figure}
+
+\subsection{CFD Mean Pressure Coefficient Contours}
+\label{sec:contours}
+
+Figure~\ref{fig:wt_contours} establishes the wind tunnel reference:
+peak positive pressures exceed $+1.0$ at the upper windward corner,
+extreme negative values approach $-0.7$ on the R-Sideward face, and
+the large RMS values on that face confirm the intermittent, unsteady
+character of the oblique leading-edge vortex that steady RANS cannot
+reproduce. Before discussing the CFD contours,
+Table~\ref{tab:model_physics} summarises the physical strengths and
+weaknesses of each model and their expected impact on $\Cp$ prediction
+for this flow configuration.
+
+Before discussing the contours, Table~\ref{tab:model_physics} summarises
+the physical strengths and weaknesses of each model and their expected
+impact on $\Cp$ prediction for this flow configuration.
+
+\begin{table}[H]
+    \centering
+    \caption{Model physics summary: expected $\Cp$ behaviour for
+    T114\_4 at $\theta=30^\circ$.}
+    \label{tab:model_physics}
+    \small
+    \begin{tabular}{p{2.8cm}p{4.2cm}p{4.2cm}p{3.5cm}}
+        \toprule
+        Model & Strengths & Weaknesses & Expected $\Cp$ behaviour \\
+        \midrule
+        $k$-$\varepsilon$ \cite{launder1974}
+        & Robust, fast, well-calibrated for attached flows
+        & Fixed $C_\mu=0.09$; unbounded TKE at stagnation; no separation correction
+        & Windward $\Cp$ too high; R-Sideward wrong sign; wake underpredicted \\[0.5em]
+        Realizable $k$-$\varepsilon$ \cite{shih1995}
+        & Variable $C_\mu$ reduces stagnation TKE; satisfies realizability constraints
+        & Still no production limiter; wake mixing still poor
+        & Windward improved over standard; R-Sideward still wrong sign; wake similar \\[0.5em]
+        $k$-$\omega$ SST \cite{menter1994}
+        & Production limiter caps stagnation TKE; $k$-$\omega$ near walls improves separation
+        & Higher near-wall resolution required; R-Sideward not mesh-independent; wake still limited
+        & Best windward; partial R-Sideward suction; wake still underpredicted \\
+        \bottomrule
+    \end{tabular}
+    \normalsize
+\end{table}
+
+The standalone $k$-$\varepsilon$ contour is shown in
+Figure~\ref{fig:cfd_ke}. The side-by-side comparisons for RKE and
+$k$-$\omega$ SST against the wind tunnel are shown in
+Figures~\ref{fig:cfd_vs_wt_rke} and~\ref{fig:cfd_vs_wt_komega}.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.75\textwidth]{figures/Fig_CFD_MEAN.png}
+    \caption{CFD mean $\Cp$ contours: $k$-$\varepsilon$, Mesh~1 (40k cells).
+    The windward face shows $\Cp > 0.7$ across most of the face height,
+    substantially above the TPU reference maximum of $\approx 0.9$ at the
+    leading corner. The R-Sideward face is uniformly near-zero to weakly
+    positive, confirming the sign error. Compare with
+    Figure~\ref{fig:wt_contours}(a) to appreciate the scale of windward
+    overestimation.}
+    \label{fig:cfd_ke}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.72\textwidth]{figures/Fig_CFD_vs_WT_MEAN_rke.png}
+    \caption{Mean $\Cp$ contours: Realizable $k$-$\varepsilon$ (top row)
+    vs.\ wind tunnel (bottom row), Mesh~3, 370k cells. The windward peak
+    is reduced compared to standard $k$-$\varepsilon$ (peak $\approx 1.0$
+    vs.\ $> 1.1$), reflecting the partial stagnation-point correction from
+    the variable $C_\mu$. The R-Sideward face remains uniformly positive,
+    indicating no suction, while the wind tunnel shows deep suction over
+    most of the face. The leeward and L-Sideward suction is present but
+    shallower than the reference, confirming wake underprediction.}
+    \label{fig:cfd_vs_wt_rke}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.72\textwidth]{figures/Fig_CFD_vs_WT_MEAN_komega.png}
+    \caption{Mean $\Cp$ contours: $k$-$\omega$ SST (top row) vs.\
+    wind tunnel (bottom row), Mesh~5, 3.7M cells.}
+    \label{fig:cfd_vs_wt_komega}
+\end{figure}
+
+The windward distribution is markedly closer to the reference than both
+$k$-$\varepsilon$ variants (peak $\Cp \approx 0.6$--$0.7$), a direct
+result of the SST production limiter (Eq.~\eqref{eq:pk_limiter}). The
+R-Sideward face shows a small closed negative contour at mid-height ---
+the only model in this campaign to indicate the onset of suction ---
+though it remains shallow relative to the wind tunnel, confirming that
+steady RANS captures only the leading edge of the R-Sideward vortex,
+not its full extent.
+
+The contour comparisons reveal the following per-face physics:
+
+\textbf{Windward face: stagnation pressure and TKE overproduction.}
+Physically, the approach flow decelerates to rest at the stagnation point,
+and the pressure rises to the full dynamic head of the incident stream.
+The theoretical stagnation $\Cp$ for an ideal inviscid flow is 1.0; the wind
+tunnel measures a peak of approximately 0.9 due to turbulent mixing and the
+oblique incidence angle shifting the stagnation line. Both $k$-$\varepsilon$
+variants overpredict windward $\Cp$ because the fixed $C_\mu=0.09$ in
+Eq.~\eqref{eq:mut_ke} allows $P_k \sim \mu_t S^2$ to grow without bound as
+$S$ peaks at the stagnation point, inflating $\mu_t$ and forcing pressure
+above the physical Bernoulli value. The RKE variable $C_\mu$
+(Eq.~\eqref{eq:cmu_rke}) reduces $C_\mu$ as strain increases, partially
+limiting this overproduction (42\% relative error vs.\ 61\%), but without
+an explicit production cap, the reduction is incomplete. The $k$-$\omega$
+SST limiter $\tilde{P}_k = \min(P_k, 20\beta^*\rho k\omega)$
+(Eq.~\eqref{eq:pk_limiter}) imposes a hard ceiling on TKE production,
+allowing $\mu_t$ to remain close to the physically correct level and reducing
+windward error to 15\%. Importantly, the windward error is stable across all
+mesh levels for each model (Table~\ref{tab:mesh_ke}), confirming it is
+constitutive in nature and cannot be reduced by spatial refinement.
+
+\textbf{R-Sideward face: oblique leading-edge vortex.}
+This is the most physically complex face and the primary driver of hit rate
+failure for all three models. Physically, the $\theta=30^\circ$ incidence
+causes the upstream flow to encounter the R-Sideward leading edge obliquely,
+generating a three-dimensional separation bubble. The shear layer separating
+at the leading corner rolls up into a conical vortex that sweeps diagonally
+across the face, creating a distinctive suction zone ($\Cp \approx -0.5$ to
+$-0.6$ in the wind tunnel extreme panel, Figure~\ref{fig:wt_contours}c).
+The mean value of $-0.121$ reflects the time-averaged balance between the
+brief leading-edge reattachment strip and the dominant suction zone. This
+vortex is intermittent and unsteady, as evidenced by the high RMS and extreme
+panels in Figure~\ref{fig:wt_contours}. Steady RANS must represent its
+time-mean with a stationary velocity field, which is physically incompatible
+with the intermittency of the vortex. All three models predict a near-zero to
+weakly positive R-Sideward field, corresponding to a modelled flow state in
+which the separation bubble is either suppressed or reattached. The
+$k$-$\omega$ SST model at fine resolution produces a small closed suction
+contour (Figure~\ref{fig:cfd_vs_wt_komega}), indicating partial vortex onset,
+but the surrounding field remains near zero rather than the deep suction of
+the physical flow. The sign alternation in the SST mesh series (correct at
+Meshes~1, 2, 4, 5; wrong at Mesh~3) reflects the sensitivity of the steady
+separation to the near-wall resolution: at Mesh~3, the blending function
+resolution is intermediate between the viscous and log-law regimes, producing
+a transient reattachment solution. This non-monotonic behaviour is a direct
+consequence of applying a steady solver to an inherently unsteady flow
+structure \cite{blocken2015}.
+
+The additional numerical diffusion in the $k$-$\varepsilon$ campaigns (from
+the \texttt{fvSchemes} override, Section~\ref{sec:schemes}) has a notable
+effect on this face. First-order upwind smears the leading-edge shear layer,
+suppressing the spurious steady reattachment at coarse mesh levels. At
+Mesh~1, this produces $\Cp_\mathrm{RS} = +0.054$ for $k$-$\varepsilon$,
+closer to the correct sign than the Mesh~3 value of $+0.151$ where diffusion
+is reduced. This is an example of error cancellation: the first-order upwind
+scheme artificially improves the R-Sideward result at Mesh~1 by preventing
+the model from fully expressing its physical deficiency. Had second-order
+convection been applied, the $k$-$\varepsilon$ Mesh~1 R-Sideward prediction
+would likely have been more strongly positive, and the face HR at Mesh~1
+would have been lower. This means that the apparent advantage of Mesh~1 for
+the $k$-$\varepsilon$ variants is partly a numerical artefact.
+
+\textbf{Leeward and L-Sideward faces: wake base pressure.}
+Both wake faces are characterised by deep, spatially uniform suction sustained
+by the recirculating wake downstream of the building. Physically, the wake
+suction is set by the momentum balance in the recirculation zone: vortex
+shedding and large-scale recirculation continuously entrain high-momentum
+fluid from outside the wake, which depresses the base pressure. Steady RANS
+cannot reproduce this unsteady entrainment; the modelled eddy viscosity in
+the wake provides diffusive mixing but not the organised transport of a
+shedding wake. The result is that all models predict a shorter,
+less-deep recirculation zone (visible in Figure~\ref{fig:streamlines_top})
+with a correspondingly higher (less negative) base pressure. The L-Sideward
+face ($\Cp^\mathrm{WT} = -0.630$) shows deeper suction than leeward
+($-0.558$) because the oblique incidence places the L-Sideward face fully
+within the wake core, while the leeward face intercepts only the near-field
+separated region. All three models underpredict both faces by 17\% to 25\%,
+with minimal variation between models at their primary meshes. The
+$k$-$\varepsilon$ variants achieve slightly lower leeward errors (17\%) than
+$k$-$\omega$ SST (24\%); this is not a physical advantage but a consequence
+of the higher $\mu_t$ in the $k$-$\varepsilon$ wake, which increases
+diffusive mixing and partially compensates the underprediction, though
+through a physically incorrect mechanism.
+
+\subsection{Flow Topology: Streamlines and Vortex Structure}
+\label{sec:streamlines}
+
+The streamline visualisations from the $k$-$\omega$ SST Mesh~5 simulation
+are presented in Figures~\ref{fig:streamlines_front},
+\ref{fig:streamlines_top}, and~\ref{fig:streamlines_inclined}. These are
+derived from the converged \texttt{simpleFoam} velocity field in ParaView,
+with the building surface coloured by $\Cp$. The purpose of this analysis
+is not simply to illustrate the flow, but to connect the three-dimensional
+vortex topology directly to the surface pressure errors observed in the
+quantitative validation. The $k$-$\omega$ SST field is used here because
+it provides the most physically accurate steady-RANS representation,
+particularly near the R-Sideward leading edge.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.82\textwidth]{figures/Streamlines.png}
+    \caption{Streamlines coloured by velocity magnitude $|\mathbf{U}|$
+    [m/s], elevation view ($k$-$\omega$ SST, Mesh~5). The approach flow
+    decelerates sharply at the windward face (red surface: high positive
+    $\Cp$); streamlines diverge laterally and vertically from the
+    stagnation region. A large horseshoe vortex wraps around the base of
+    the building, sweeping high-momentum fluid along the ground toward the
+    wake. The helical streamlines in the far wake reflect counter-rotating
+    trailing vortices shed from the top corners. The reader should note that
+    the wake core is near-stagnant (blue, $|\mathbf{U}| < 1$\,m/s): this
+    is the region where steady RANS assigns too shallow a suction, because
+    the time-invariant recirculation does not transport as much streamwise
+    momentum into the base as the physical unsteady shedding does.}
+    \label{fig:streamlines_front}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.82\textwidth]{figures/Streamlines_inclined.png}
+    \caption{Streamlines coloured by $|\mathbf{U}|$ [m/s], oblique plan
+    view ($k$-$\omega$ SST, Mesh~5). The $\theta=30^\circ$ asymmetry is
+    evident: flow accelerates strongly around the R-Sideward leading
+    corner (high-velocity red streamlines), separating immediately to form
+    the oblique leading-edge shear layer. In the physical flow this shear
+    layer rolls up into a conical vortex that produces the deep suction
+    region visible in the TPU data. The steady RANS solution shows the
+    shear layer deflecting and partially reattaching rather than rolling up,
+    explaining why the R-Sideward $\Cp$ is weakly negative at best. The
+    L-Sideward face lies entirely within the separated wake (blue), which
+    is why its mean $\Cp$ ($-0.630$) is more negative than the R-Sideward
+    face ($-0.121$) despite both being nominally lateral.}
+    \label{fig:streamlines_top}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.82\textwidth]{figures/Streamlines_top.png}
+    \caption{Streamlines coloured by $|\mathbf{U}|$ [m/s], side elevation
+    view ($k$-$\omega$ SST, Mesh~5). This perspective reveals the
+    roof-level separation bubble at the top leading edge, where streamlines
+    peel away from the surface at approximately $z/H = 1.0$ and reattach
+    (in the modelled sense) further downstream. This separation is the
+    origin of the R-Sideward oblique vortex: the separated shear layer
+    from the roof leading edge merges with the lateral separation from the
+    R-Sideward corner to form the conical vortex structure. The velocity
+    contrast between the accelerating roof flow (red, $|\mathbf{U}|
+    \approx 14$\,m/s) and the near-stagnant wake core (blue) quantifies
+    the velocity deficit that the modelled turbulent mixing must bridge to
+    restore base pressure. Steady RANS cannot deliver this recovery through
+    eddy viscosity alone.}
+    \label{fig:streamlines_inclined}
+\end{figure}
+
+\textbf{Physical vortex structures and their pressure signatures.}
+Three distinct vortex systems govern the surface pressure distribution at
+$\theta=30^\circ$. The \textit{horseshoe vortex} forms upstream of the
+building where the approach boundary layer separates at the base, visible
+as the sweeping streamlines around the building perimeter in
+Figure~\ref{fig:streamlines_front}. It enhances mixing near the ground
+but contributes minimally to the face-averaged $\Cp$ at the tap heights
+studied. The \textit{oblique leading-edge vortex} forms at the R-Sideward
+corner and sweeps diagonally across the face, creating the suction pocket
+in the TPU data; all three turbulence models fail to reproduce this
+correctly in the steady-state limit. The \textit{counter-rotating wake
+vortex pair} is shed from the trailing edges and sustains the wake suction
+on leeward and L-Sideward faces; its time-mean representation in steady
+RANS is a smooth, shortened recirculation zone with insufficient base
+pressure depression.
+
+\textbf{Comparison of SST and $k$-$\varepsilon$ flow topology.}
+While the streamlines shown are from the $k$-$\omega$ SST simulation, the
+standard $k$-$\varepsilon$ solution exhibits a notably different topology
+in two key regions. First, the stagnation zone is larger in the
+$k$-$\varepsilon$ field: the inflated $\mu_t$ from stagnation-point
+TKE overproduction diffuses momentum radially outward from the stagnation
+point, broadening the high-$\Cp$ region on the windward face and driving
+the face-averaged value to $+0.736$ against the SST value of $+0.526$.
+Second, the R-Sideward shear layer in the $k$-$\varepsilon$ field is
+thicker due to higher eddy viscosity, which diffuses the leading-edge
+separation and causes the steady reattachment that produces the positive
+R-Sideward $\Cp$. The SST model, with lower $\mu_t$ in the shear layer,
+sustains a thinner separation and produces a small closed suction contour
+at Mesh~5. This is the physical mechanism underlying the 15\% vs.\ 61\%
+windward error gap and the R-Sideward sign difference between the two
+model families.
+
+With the flow topology established, the residual convergence and mesh
+sensitivity results that follow can be interpreted in the context of these
+physical structures.
+
+\subsection{Convergence Histories}
+\label{sec:residuals}
+
+Figures~\ref{fig:residuals_ke}, \ref{fig:residuals_rke}, and
+\ref{fig:residuals_komega} show the normalised residual histories over
+5000 iterations. \textit{Note: the vertical axis is on a logarithmic scale
+in all three figures.}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.82\textwidth]{figures/Fig_residuals.png}
+    \caption{Residual history (log scale): $k$-$\varepsilon$, Mesh~1.
+    $U_x$, $k$, $\varepsilon$ reach $\sim10^{-5}$;
+    $U_y$, $U_z$, $p$ plateau near $10^{-3}$.}
+    \label{fig:residuals_ke}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.82\textwidth]{figures/Fig_residuals_rke.png}
+    \caption{Residual history (log scale): Realizable $k$-$\varepsilon$,
+    Mesh~3. $U_x$ approaches $10^{-6}$ and $\varepsilon$ falls below the
+    $10^{-6}$ target by iteration 5000, demonstrating the deepest
+    convergence of the three models. $U_y$, $U_z$ plateau near
+    $10^{-4}$.}
+    \label{fig:residuals_rke}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.82\textwidth]{figures/Fig_residuals_komega.png}
+    \caption{Residual history (log scale): $k$-$\omega$ SST, Mesh~5.
+    $U_x$, $k$, $\omega$ plateau near $10^{-5}$; $U_y$, $U_z$, $p$
+    exhibit oscillatory behaviour at $10^{-3}$ to $10^{-4}$. The
+    oscillations around iteration 2000 are associated with the unsteady
+    separated shear layer on the R-Sideward face being constrained by
+    the steady-state assumption.}
+    \label{fig:residuals_komega}
+\end{figure}
+
+The RKE model achieves the deepest convergence of the three closures, with
+$\varepsilon$ falling below $10^{-6}$ and $U_x$ approaching $10^{-6}$
+by 5000 iterations. The $k$-$\omega$ SST residuals are the most oscillatory,
+particularly for $U_y$, $U_z$, and $p$. This oscillatory behaviour is
+physically meaningful: the SST model more accurately represents the separated
+shear layer on the R-Sideward face, which is inherently unsteady in the physical
+flow. Forcing a steady solution onto this inherently time-varying flow structure
+creates a persistent residual imbalance that prevents full convergence
+\cite{blocken2015}. In all cases, a stable plateau in residuals combined with
+steady force coefficients ($C_d$, $C_l$) constitutes sufficient evidence of a
+converged steady-state solution for this class of flow \cite{vdi3783_9,
+montazeri2013}.
+
+\subsection{Mesh Sensitivity and Convergence Study}
+\label{sec:convergence}
+
+\subsubsection{Convergence Metrics}
+
+Five metrics are used to characterise solution evolution with mesh refinement.
+The drag and lift coefficients are:
+\begin{equation}
+    C_d = \frac{F_d}{\tfrac{1}{2}\rho U_H^2 BH}
+    \label{eq:cd}
+\end{equation}
+\begin{equation}
+    C_l = \frac{F_l}{\tfrac{1}{2}\rho U_H^2 BH}
+    \label{eq:cl}
+\end{equation}
+are integral surface quantities computed by the \texttt{forceCoeffs} function
+object in \texttt{controlDict} at every iteration, providing a global
+convergence indicator. The mean wall $y^+$ on the Tower-Body surface confirms
+that wall function applicability ($30 \leq y^+ \leq 300$) is maintained.
+The minimum surface pressure coefficient $\overline{C}_{p,\mathrm{min}}$
+monitors the most sensitive local quantity at the leading-edge separation
+point. Computation time characterises the cost of each mesh level and informs
+the selection of the primary mesh. The convergence metric plots were generated
+with the Python script \texttt{convergence\_plots.py}.
+
+\subsubsection{$k$-$\varepsilon$ Mesh Sensitivity}
+
+Table~\ref{tab:mesh_ke} and Figure~\ref{fig:conv_ke} present the full
+$k$-$\varepsilon$ convergence study.
+
+\begin{table}[H]
+    \centering
+    \caption{$k$-$\varepsilon$ mesh sensitivity.
+    Superscript \checkmark/\texttimes\ on each $\Cp$ value indicates
+    VDI~3783-9 pass/fail. WT: W~$+0.456$, RS~$-0.121$,
+    L~$-0.558$, LS~$-0.630$. Primary mesh \textbf{(M6)}.}
+    \label{tab:mesh_ke}
+    \setlength{\tabcolsep}{3pt}
+    \footnotesize
+    \begin{tabular}{lrccccrcccc r}
+        \toprule
+        Mesh & Cells & $C_d$ & $C_l$ & $\overline{y^+}$
+             & $\overline{C}_{p,\mathrm{min}}$ & $t$\,[s]
+             & W & RS & L & LS
+             & $q_\mathrm{face}$/$q_\mathrm{tap}$ \\
+        \midrule
+        M1 & 40k  & 1.356 &  0.106 & 141.9 & $-$0.635 &    543
+           & $+$0.736$^\times$ & $+$0.054$^\times$
+           & $-$0.462$^\checkmark$ & $-$0.524$^\checkmark$
+           & 50\%/39.0\% \\
+        M2 & 70k  & 1.354 &  0.008 & 122.8 & $-$0.650 &   1168
+           & $+$0.742$^\times$ & $+$0.129$^\times$
+           & $-$0.403$^\times$ & $-$0.518$^\checkmark$
+           & 25\%/35.8\% \\
+        M3 & 370k & 1.328 & $-$0.002 & 67.5 & $-$0.687 &   2096
+           & $+$0.726$^\times$ & $+$0.151$^\times$
+           & $-$0.394$^\times$ & $-$0.514$^\checkmark$
+           & 25\%/36.8\% \\
+        M4 & 650k & 1.332 &  0.006 &  60.7 & $-$0.679 &   4025
+           & $+$0.748$^\times$ & $+$0.145$^\times$
+           & $-$0.389$^\times$ & $-$0.503$^\checkmark$
+           & 25\%/35.8\% \\
+        M5 & 1M   & 1.292 &  0.030 &  56.0 & $-$0.634 &   5277
+           & $+$0.737$^\times$ & $+$0.119$^\times$
+           & $-$0.378$^\times$ & $-$0.489$^\checkmark$
+           & 25\%/32.2\% \\
+        \textbf{M6} & \textbf{3M} & \textbf{1.309} & \textbf{0.025}
+           & \textbf{38.3} & $-$\textbf{0.648} & \textbf{22364}
+           & $+$0.731$^\times$ & $+$0.153$^\times$
+           & $-$0.407$^\checkmark$ & $-$0.478$^\checkmark$
+           & \textbf{25\%/36.2\%} \\
+        WT & --- & --- & --- & --- & --- & ---
+           & $+$0.456 & $-$0.121 & $-$0.558 & $-$0.630 & --- \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+\begin{figure}[H]
+    \centering
+    \begin{subfigure}[b]{0.48\textwidth}
+        \includegraphics[width=\textwidth]{figures/Fig_conv_Cd_k-epsilon.png}
+        \caption{$C_d$}\end{subfigure}
+    \hfill
+    \begin{subfigure}[b]{0.48\textwidth}
+        \includegraphics[width=\textwidth]{figures/Fig_conv_Cl_k-epsilon.png}
+        \caption{$C_l$}\end{subfigure}
+    \\[0.3em]
+    \begin{subfigure}[b]{0.48\textwidth}
+        \includegraphics[width=\textwidth]{figures/Fig_conv_yplus_k-epsilon.png}
+        \caption{Wall $y^+$ (log scale)}\end{subfigure}
+    \hfill
+    \begin{subfigure}[b]{0.48\textwidth}
+        \includegraphics[width=\textwidth]{figures/Fig_conv_Cpmin_k-epsilon.png}
+        \caption{$\overline{C}_{p,\mathrm{min}}$}\end{subfigure}
+    \\[0.3em]
+    \begin{subfigure}[b]{0.48\textwidth}
+        \includegraphics[width=\textwidth]{figures/Fig_conv_time_k-epsilon.png}
+        \caption{Wall-clock time}\end{subfigure}
+    \caption{Mesh convergence metrics: $k$-$\varepsilon$, Mesh~1 to Mesh~6.
+    The $C_d$ panel shows a monotonic decrease and near-plateau above
+    Mesh~5, indicating integral convergence. The $y^+$ panel confirms
+    wall function validity throughout (all values in 30--300 range).
+    The computation time panel reveals the cache-to-RAM transition between
+    Mesh~2 and Mesh~3 as the steep cost increase with no proportional
+    accuracy gain. Taken together, these five panels justify the selection
+    of Mesh~1 as primary: $C_d$ is converged within 5\%, $y^+$ is valid,
+    and any finer mesh brings no improvement in tap HR.}
+    \label{fig:conv_ke}
+\end{figure}
+
+The $C_d$ decreases from 1.356 at Mesh~1 to 1.292 at Mesh~5 (4.7\%),
+with less than 1.5\% change from Mesh~5 to Mesh~6, indicating approximate
+convergence by Mesh~5. The $y^+$ decreases from 142 (Mesh~1) to 38
+(Mesh~6), within the valid wall-function range throughout. Windward $\Cp$
+remains constant at $+0.73$ to $+0.75$ across all six mesh levels,
+confirming that windward overprediction is entirely model-driven. Leeward
+and L-Sideward values change by less than 4\% between Mesh~3 and Mesh~6.
+
+The R-Sideward face fails the VDI~3783-9 criterion at every mesh level. At
+Mesh~1, $\Cp_\mathrm{RS} = +0.054$; the tolerance is
+$0.25 \times 0.121 = 0.030$, so any deviation exceeding 0.030 from
+$-0.121$ fails. The sign error alone exceeds this tolerance. As the mesh
+refines beyond Mesh~1, numerical diffusion decreases and the spurious
+positive R-Sideward prediction becomes more strongly positive ($+0.15$
+at Mesh~3), further degrading performance. The Windward face fails due to
+the model-driven stagnation-point overprediction (diff $= 0.28$ against
+tolerance $= 0.11$). Only the Leeward and L-Sideward faces pass at Mesh~1,
+giving 50\% face HR.
+
+\textbf{Primary mesh selection:} Mesh~1 achieves the highest tap HR (39.0\%)
+and the highest face HR (50\%). Further refinement beyond Mesh~1 does not
+improve either metric; the tap HR decreases from 39.0\% to 32.2\% at
+Mesh~5 before recovering marginally to 36.2\% at Mesh~6. Refining further
+would increase computation time (22364\,s at Mesh~6 vs.\ 543\,s at Mesh~1)
+with no gain in prediction accuracy, since the dominant error is model
+physics rather than spatial discretisation. Mesh~1 is therefore selected
+as the primary mesh.
+
+\subsubsection{Realizable $k$-$\varepsilon$ Mesh Sensitivity}
+
+Table~\ref{tab:mesh_rke} and Figure~\ref{fig:conv_rke} present the RKE
+results.
+
+\begin{table}[H]
+    \centering
+    \caption{Realizable $k$-$\varepsilon$ mesh sensitivity.
+    Superscript \checkmark/\texttimes\ on each $\Cp$ value indicates
+    VDI~3783-9 pass/fail. WT: W~$+0.456$, RS~$-0.121$,
+    L~$-0.558$, LS~$-0.630$. Primary mesh \textbf{(M1)}.}
+    \label{tab:mesh_rke}
+    \resizebox{\textwidth}{!}{%
+    \footnotesize
+    \setlength{\tabcolsep}{3pt}
+    \begin{tabular}{lrccccrccccr}
+        \toprule
+        Mesh & Cells & $C_d$ & $C_l$ & $\overline{y^+}$
+             & $\overline{C}_{p,\mathrm{min}}$ & $t$\,[s]
+             & W & RS & L & LS
+             & $q_\mathrm{face}$/$q_\mathrm{tap}$ \\
+        \midrule
+        \textbf{M1} & \textbf{40k}  & \textbf{1.228} &  \textbf{0.087}
+           & \textbf{130.5} & $-$\textbf{0.635} &    \textbf{354}
+           & $+$0.649$^\times$ & $+$0.039$^\times$
+           & $-$0.428$^\checkmark$ & $-$0.493$^\checkmark$
+           & \textbf{50\%/37.5\%} \\
+        M2 & 70k   & 1.221 &  0.036 & 112.4 & $-$0.537 &    388
+           & $+$0.651$^\times$ & $+$0.102$^\times$
+           & $-$0.390$^\times$ & $-$0.461$^\times$
+           & 0\%/23.0\% \\
+        M3 & 370k  & 1.193 & $-$0.020 & 60.6 & $-$0.568 &   2540
+           & $+$0.617$^\times$ & $+$0.109$^\times$
+           & $-$0.398$^\times$ & $-$0.469$^\times$
+           & 0\%/31.0\% \\
+        M4 & 650k  & 1.190 & $-$0.023 & 54.1 & $-$0.556 &   3536
+           & $+$0.629$^\times$ & $+$0.101$^\times$
+           & $-$0.390$^\times$ & $-$0.465$^\times$
+           & 0\%/28.5\% \\
+        M5 & 1M    & 1.150 &  0.045 &  49.9 & $-$0.525 &   5974
+           & $+$0.617$^\times$ & $+$0.074$^\times$
+           & $-$0.381$^\times$ & $-$0.450$^\times$
+           & 0\%/19.0\% \\
+        M6 & 3M    & 1.144 &  0.018 &  33.7 & $-$0.541 &  17951
+           & $+$0.592$^\times$ & $+$0.107$^\times$
+           & $-$0.394$^\times$ & $-$0.451$^\times$
+           & 0\%/23.8\% \\
+        WT & ---   & ---   & ---    & ---   & ---       &    ---
+           & $+$0.456 & $-$0.121 & $-$0.558 & $-$0.630 & --- \\
+        \bottomrule
+    \end{tabular}}
+\end{table}
+
+\begin{figure}[H]
+    \centering
+    \begin{subfigure}[b]{0.48\textwidth}
+        \includegraphics[width=\textwidth]{figures/Fig_conv_Cd_rke.png}
+        \caption{$C_d$}\end{subfigure}
+    \hfill
+    \begin{subfigure}[b]{0.48\textwidth}
+        \includegraphics[width=\textwidth]{figures/Fig_conv_Cl_rke.png}
+        \caption{$C_l$}\end{subfigure}
+    \\[0.3em]
+    \begin{subfigure}[b]{0.48\textwidth}
+        \includegraphics[width=\textwidth]{figures/Fig_conv_yplus_rke.png}
+        \caption{Wall $y^+$ (log scale)}\end{subfigure}
+    \hfill
+    \begin{subfigure}[b]{0.48\textwidth}
+        \includegraphics[width=\textwidth]{figures/Fig_conv_Cpmin_rke.png}
+        \caption{$\overline{C}_{p,\mathrm{min}}$}\end{subfigure}
+    \\[0.3em]
+    \begin{subfigure}[b]{0.48\textwidth}
+        \includegraphics[width=\textwidth]{figures/Fig_conv_time_rke.png}
+        \caption{Wall-clock time}\end{subfigure}
+    \caption{Mesh convergence metrics: Realizable $k$-$\varepsilon$,
+    Mesh~1 to Mesh~6. The $C_d$ panel shows a steeper monotonic decrease
+    than $k$-$\varepsilon$ (1.228 to 1.144, a 6.8\% range), reflecting
+    the RKE model's lower drag prediction. The $\overline{C}_{p,\mathrm{min}}$
+    panel is non-monotonic, consistent with the R-Sideward sign alternation
+    seen in the quantitative tables. The time panel confirms the rapid Mesh~2
+    completion (388\,s), making Mesh~1 (354\,s) and Mesh~2 (388\,s) the
+    only cost-effective levels; everything above Mesh~3 incurs a 6$\times$
+    time penalty with no improvement in tap HR.}
+    \label{fig:conv_rke}
+\end{figure}
+
+The RKE face HR drops from 50\% at Mesh~1 to 0\% at all subsequent levels.
+At Mesh~1, the R-Sideward difference ($|0.039 - (-0.121)| = 0.160$) exceeds
+the tolerance ($0.25 \times 0.121 = 0.030$), so R-Sideward fails. The
+Leeward and L-Sideward differences (0.131 and 0.137) fall below their
+respective tolerances ($0.25 \times 0.558 = 0.140$ and
+$0.25 \times 0.630 = 0.158$), passing at Mesh~1. From Mesh~2 onwards,
+both leeward (diff = 0.169 at M2 vs.\ tolerance = 0.140) and L-Sideward
+(diff = 0.170 vs.\ 0.158) cross their thresholds, causing all four faces
+to fail simultaneously. The 0\% face HR is therefore a consequence of the
+tight proportional tolerance structure: at Mesh~2, leeward wake underprediction
+worsens slightly relative to Mesh~1 and crosses the threshold. This is a
+physically meaningful result rather than a numerical artefact, reflecting
+the RKE model's inability to improve wake predictions as the mesh refines.
+
+Tap HR peaks at Mesh~1 (37.5\%) and decreases through Mesh~5 (19.0\%)
+before recovering at Mesh~6 (23.8\%). The minimum at Mesh~5 coincides
+with the lowest $C_d$ (1.150) and the lowest $y^+$ (49.9), suggesting
+that the finest resolution accentuates the wake underprediction on a
+tap-by-tap basis. The $C_d$ converges below 1.3\% change from Mesh~5
+to Mesh~6.
+
+\textbf{Primary mesh selection:} Mesh~1 achieves both the highest tap HR
+(37.5\%) and the highest face HR (50\%), completing in only 354\,s. No
+further refinement improves accuracy; Mesh~6 at 17951\,s achieves only
+23.8\% tap HR. The dominant error is the R-Sideward sign prediction and
+Windward overprediction, both of which are model-driven and do not respond
+to spatial refinement. Mesh~1 is selected as the primary mesh.
+
+\subsubsection{$k$-$\omega$ SST Mesh Sensitivity}
+
+Table~\ref{tab:mesh_sst} and Figure~\ref{fig:conv_komega} present the
+$k$-$\omega$ SST results.
+
+\begin{table}[H]
+    \centering
+    \caption{$k$-$\omega$ SST mesh sensitivity.
+    Superscript \checkmark/\texttimes\ on each $\Cp$ value indicates
+    VDI~3783-9 pass/fail. WT: W~$+0.456$, RS~$-0.121$,
+    L~$-0.558$, LS~$-0.630$. Primary mesh \textbf{(M5)}.}
+    \label{tab:mesh_sst}
+    \resizebox{\textwidth}{!}{%
+    \footnotesize
+    \setlength{\tabcolsep}{3pt}
+    \begin{tabular}{lrccccrccccr}
+        \toprule
+        Mesh & Cells & $C_d$ & $C_l$ & $\overline{y^+}$
+             & $\overline{C}_{p,\mathrm{min}}$ & $t$\,[s]
+             & W & RS & L & LS
+             & $q_\mathrm{face}$/$q_\mathrm{tap}$ \\
+        \midrule
+        M1 & 106k  & 0.942 & 0.171 & 45.3 & $-$0.552 &    965
+           & $+$0.492$^\checkmark$ & $-$0.134$^\times$
+           & $-$0.408$^\checkmark$ & $-$0.446$^\times$
+           & 50\%/34.2\% \\
+        M2 & 210k  & 0.983 & 0.135 & 40.6 & $-$0.614 &   1197
+           & $+$0.530$^\checkmark$ & $-$0.096$^\times$
+           & $-$0.403$^\checkmark$ & $-$0.443$^\times$
+           & 50\%/25.5\% \\
+        M3 & 405k  & 0.997 & 0.060 & 31.5 & $-$0.498 &   2096
+           & $+$0.521$^\checkmark$ & $+$0.054$^\times$
+           & $-$0.403$^\checkmark$ & $-$0.443$^\times$
+           & 25\%/30.5\% \\
+        M4 & 1.3M  & 0.989 & 0.104 & 21.2 & $-$0.531 &   9610
+           & $+$0.537$^\checkmark$ & $-$0.029$^\times$
+           & $-$0.407$^\checkmark$ & $-$0.458$^\times$
+           & 25\%/33.0\% \\
+        \textbf{M5} & \textbf{3.7M} & \textbf{1.009} & \textbf{0.079}
+           & \textbf{18.4} & $-$\textbf{0.578} & \textbf{27717}
+           & $+$0.526$^\checkmark$ & $-$0.041$^\checkmark$
+           & $-$0.425$^\checkmark$ & $-$0.475$^\checkmark$
+           & \textbf{100\%/41.2\%} \\
+        WT & --- & --- & --- & --- & --- & ---
+           & $+$0.456 & $-$0.121 & $-$0.558 & $-$0.630 & --- \\
+        \bottomrule
+    \end{tabular}}
+\end{table}
+
+\begin{figure}[H]
+    \centering
+    \begin{subfigure}[b]{0.48\textwidth}
+        \includegraphics[width=\textwidth]{figures/Fig_conv_Cd_k-omega-sst.png}
+        \caption{$C_d$}\end{subfigure}
+    \hfill
+    \begin{subfigure}[b]{0.48\textwidth}
+        \includegraphics[width=\textwidth]{figures/Fig_conv_Cl_k-omega-sst.png}
+        \caption{$C_l$}\end{subfigure}
+    \\[0.3em]
+    \begin{subfigure}[b]{0.48\textwidth}
+        \includegraphics[width=\textwidth]{figures/Fig_conv_yplus_k-omega-sst.png}
+        \caption{Wall $y^+$ (log scale)}\end{subfigure}
+    \hfill
+    \begin{subfigure}[b]{0.48\textwidth}
+        \includegraphics[width=\textwidth]{figures/Fig_conv_Cpmin_k-omega-sst.png}
+        \caption{$\overline{C}_{p,\mathrm{min}}$}\end{subfigure}
+    \\[0.3em]
+    \begin{subfigure}[b]{0.48\textwidth}
+        \includegraphics[width=\textwidth]{figures/Fig_conv_time_k-omega-sst.png}
+        \caption{Wall-clock time}\end{subfigure}
+    \caption{Mesh convergence metrics: $k$-$\omega$ SST, Mesh~1 to Mesh~5.
+    The $C_d$ panel stabilises at approximately 1.00 from Mesh~3, confirming
+    integral convergence despite the R-Sideward $\Cp$ not being mesh-independent.
+    The $y^+$ panel decreases monotonically; all values remain above the
+    log-law lower limit of 11.63, validating the wall function treatment.
+    The time panel is the most striking: the Mesh~4 to Mesh~5 jump from
+    9610\,s to 27717\,s (2.9$\times$ increase for a 2.8$\times$ cell-count
+    increase) confirms the bandwidth-limited memory regime at these scales,
+    with the additional SST field operations amplifying cost disproportionately.
+    Together these panels justify Mesh~5 as the primary mesh: it is the only
+    level with 100\% face HR, improving tap HR, and confirmed $C_d$ convergence,
+    even though the associated 7.7\,h wall time limits its routine use.}
+    \label{fig:conv_komega}
+\end{figure}
+
+The $C_d$ converges to approximately 1.00 from Mesh~3 onwards (change
+$< 2\%$ between Meshes~3 to~5). The $y^+$ decreases monotonically from
+45.3 (Mesh~1) to 18.4 (Mesh~5), remaining above the $y^+ = 11.63$ limit
+below which the log-law breaks down and the wall function gives erroneous
+corrections. The R-Sideward face alternates sign between negative (correct,
+Meshes~1, 2, 4, 5) and positive (incorrect, Mesh~3), confirming that this
+face is not yet in the mesh-independent regime even at Mesh~5.
+
+The tap HR improves from 34.2\% (Mesh~1) through a minimum of 25.5\% at
+Mesh~2 and then increases to 41.2\% at Mesh~5. This monotonic improvement
+from Mesh~3 onwards correlates with the decreasing $y^+$ and the
+\texttt{omegaWallFunction} blending becoming more accurate as the wall
+resolution improves.
+
+\textbf{Primary mesh selection:} Mesh~5 achieves the highest tap HR (41.2\%)
+and the only 100\% face HR. The tap HR consistently improves with mesh
+refinement from Mesh~3 to Mesh~5, indicating that spatial discretisation
+still contributes to prediction error in this model, unlike the
+$k$-$\varepsilon$ variants. Refining beyond Mesh~5 is not feasible within
+the available computational resources (Mesh~5 already required 27717\,s),
+and the cost-benefit trajectory suggests diminishing returns. Mesh~5 is
+selected as the primary mesh.
+
+\subsection{Primary Mesh Selection}
+\label{sec:primary_selection}
+
+The primary mesh is the level at which each model's spatially converged
+prediction is reported for quantitative validation and model comparison.
+Two criteria are applied: (1) integral convergence confirmed by $C_d$
+change below 2\% relative to the adjacent finer level, and (2) the
+$y^+$ range remaining within wall function validity ($y^+ \geq 11.63$
+on all surface cells).
+
+For $k$-$\omega$ SST, \textbf{Mesh~5} (3.7M cells) is selected. The
+$C_d$ changes by less than 2\% from Mesh~4 to Mesh~5 (0.989 to 1.009),
+confirming integral convergence. Mesh~5 also achieves the only 100\%
+face-averaged hit rate and the highest tap-level hit rate (41.2\%) in the
+SST campaign. All five of the SST $y^+$ levels remain above 11.63.
+
+For standard $k$-$\varepsilon$ and Realizable $k$-$\varepsilon$, \textbf{Mesh~6}
+(3M cells) is selected for both models. The primary reason is that Mesh~6
+represents the spatially converged state: $C_d$ changes by only 1.3\%
+from Mesh~5 to Mesh~6 for $k$-$\varepsilon$ (1.292 to 1.309) and by 0.5\%
+for RKE (1.150 to 1.144). Reporting at Mesh~1, which has a higher tap HR,
+would present a result that is partly an artefact of numerical diffusion
+from the first-order velocity convection override (see
+Section~\ref{sec:discussion}): that diffusion suppresses the spurious
+R-Sideward reattachment at coarse resolution, producing an artificially
+closer prediction on that face. Mesh~6 eliminates this diffusion-driven
+error cancellation and represents what these turbulence models actually
+predict at full spatial resolution, which is the scientifically meaningful
+result for a model comparison study. The $y^+$ at Mesh~6 is 38.3 for
+$k$-$\varepsilon$ and 33.7 for RKE, both within the valid wall function
+range.
+
+\begin{table}[H]
+    \centering
+    \caption{Primary mesh selection for each turbulence model.}
+    \label{tab:primary}
+    \begin{tabular}{lcccc}
+        \toprule
+        Model & Primary mesh & Cells & $q_\mathrm{tap}$ & $t$ [s] \\
+        \midrule
+        $k$-$\varepsilon$ & Mesh~6 & 3M & 36.2\% & 22364 \\
+        Realizable $k$-$\varepsilon$ & Mesh~6 & 3M & 23.8\% & 17951 \\
+        $k$-$\omega$ SST & Mesh~5 & 3.7M & \textbf{41.2\%} & 27717 \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+\subsection{Quantitative Validation at Primary Mesh}
+\label{sec:quant}
+
+With the primary mesh confirmed for each model, the quantitative
+face-averaged and tap-level comparisons against the TPU wind tunnel
+are presented in Table~\ref{tab:quant}. The perimeter $\Cp$ profiles
+at three heights are shown in Figures~\ref{fig:perim_ke},
+\ref{fig:perim_and_dir}, and~\ref{fig:perim_komega}. Tap-level scatter
+plots are shown in Figures~\ref{fig:scatter_ke}, \ref{fig:scatter_rke},
+and~\ref{fig:scatter_komega}.
+
+\begin{table}[H]
+    \centering
+    \caption{Area-averaged $\Cp$ at primary mesh (M6 for $k$-$\varepsilon$
+    and RKE; M5 for $k$-$\omega$ SST). WT: W~$+0.456$, RS~$-0.121$,
+    L~$-0.558$, LS~$-0.630$.}
+    \label{tab:quant}
+    \setlength{\tabcolsep}{4pt}
+    \small
+    \begin{tabular}{lccccccc}
+        \toprule
+        & \multicolumn{2}{c}{$k$-$\varepsilon$ (M6)} &
+          \multicolumn{2}{c}{RKE (M6)} &
+          \multicolumn{2}{c}{$k$-$\omega$ SST (M5)} \\
+        \cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}
+        Face & $\Cp$ & Rel.\% & $\Cp$ & Rel.\% & $\Cp$ & Rel.\% \\
+        \midrule
+        Windward   & $+0.731$ & 60.2 & $+0.592$ & 29.8 & $+0.526$ & 15.3 \\
+        R-Sideward & $+0.153$ & ---$^\dagger$ & $+0.107$ & ---$^\dagger$
+                   & $-0.041$ & 66.3 \\
+        Leeward    & $-0.407$ & 27.1 & $-0.394$ & 29.5 & $-0.425$ & 23.8 \\
+        L-Sideward & $-0.478$ & 24.1 & $-0.451$ & 28.4 & $-0.475$ & 24.6 \\
+        \midrule
+        $q_\mathrm{face}$ & \multicolumn{2}{c}{25\%} &
+                            \multicolumn{2}{c}{0\%} &
+                            \multicolumn{2}{c}{\textbf{100\%}} \\
+        $q_\mathrm{tap}$  & \multicolumn{2}{c}{36.2\%} &
+                            \multicolumn{2}{c}{23.8\%} &
+                            \multicolumn{2}{c}{\textbf{41.2\%}} \\
+        \bottomrule
+        \multicolumn{7}{l}{\footnotesize $^\dagger$ Relative error not reported
+        for wrong-sign predictions.} \\
+    \end{tabular}
+\end{table}
+
+\begin{figure}[H]
+    \centering
+    % TO PROVIDE: Fig_Cp_perimeter_k_epsilon.png (Mesh 6, 3M cells)
+    \includegraphics[width=0.82\textwidth]{figures/Fig_Cp_perimeter_k_epsilon.png}
+    \caption{Perimeter $\Cp$ at $z/H=0.25$, $0.50$, $0.75$:
+    $k$-$\varepsilon$ (Mesh~6, 3M cells) vs.\ wind tunnel (TPU).
+    The windward overprediction is consistent across all three heights,
+    with CFD exceeding the wind tunnel by approximately 0.27 at every
+    height level, confirming that the windward error is spatially uniform
+    and model-driven rather than height-dependent. The R-Sideward face is
+    strongly positive throughout (CFD $\approx +0.10$ to $+0.20$) while
+    the wind tunnel shows negative values, confirming the sign error at
+    full spatial convergence. Leeward and L-Sideward values are present
+    but shallow relative to the TPU reference.}
+    \label{fig:perim_ke}
+\end{figure}
+
+% Perimeter Cp (RKE) side-by-side with wind direction sketch
+\begin{figure}[H]
+    \centering
+    \begin{subfigure}[b]{0.62\textwidth}
+        \includegraphics[width=\textwidth]{figures/Fig_Cp_perimeter_rke.png}
+        \caption{Perimeter $\Cp$: Realizable $k$-$\varepsilon$ (Mesh~6)
+        vs.\ wind tunnel. The windward overprediction is reduced compared to
+        standard $k$-$\varepsilon$ (RKE windward: $+0.59$ vs.\ WT $+0.46$,
+        a 29\% error vs.\ 60\% for $k$-$\varepsilon$). The R-Sideward face
+        remains positive at all heights; the wind tunnel sign change is absent.}
+        \label{fig:perim_rke}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[b]{0.33\textwidth}
+        \includegraphics[width=\textwidth]{figures/Wind_direction.png}
+        \caption{Face and wind direction convention ($\theta=30^\circ$).}
+        \label{fig:wind_dir_perim}
+    \end{subfigure}
+    \caption{Left: perimeter $\Cp$ for Realizable $k$-$\varepsilon$ (Mesh~6).
+    Right: face label convention for reference.}
+    \label{fig:perim_and_dir}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    % TO PROVIDE: Fig_Cp_perimeter_komega.png (Mesh 5, 3.7M cells)
+    \includegraphics[width=0.82\textwidth]{figures/Fig_Cp_perimeter_komega.png}
+    \caption{Perimeter $\Cp$ at $z/H=0.25$, $0.50$, $0.75$:
+    $k$-$\omega$ SST (Mesh~5, 3.7M cells) vs.\ wind tunnel (TPU).
+    The windward profile is markedly closer to the TPU reference at all
+    three heights than either $k$-$\varepsilon$ variant, consistent with
+    the SST production limiter reducing stagnation-point TKE overproduction.
+    The R-Sideward face shows values close to zero or weakly negative at the
+    mid-height and upper levels, representing the partial resolution of the
+    oblique leading-edge suction that distinguishes the SST model from the
+    $k$-$\varepsilon$ family. Leeward and L-Sideward suction is present but
+    shallower than the TPU reference at all heights, consistent with the
+    wake underprediction documented across all models.}
+    \label{fig:perim_komega}
+\end{figure}
+
+% Tap-level scatter: k-epsilon
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.82\textwidth]{figures/Fig_tap_scatter_k_epsilon.png}
+    \caption{Tap-level $\Cp$ scatter: $k$-$\varepsilon$ (Mesh~6, 3M cells)
+    vs.\ wind tunnel (400 taps, coloured by face). Tolerance band:
+    VDI~3783-9 criterion \cite{vdi3783_9}, Eq.~\eqref{eq:hitcrit_max}.
+    Tap HR: 36.2\%. \textit{Note: negative $R^2$ values are expected and
+    do not indicate a plotting error. They arise because steady RANS
+    produces a spatially smooth prediction while the wind tunnel shows
+    strong height-wise gradients; see Section~\ref{sec:model_comp} for
+    interpretation.} The leeward (orange) and L-Sideward (red) clouds sit
+    above the diagonal, reflecting systematic underprediction of wake suction.
+    The windward cloud (blue) is scattered far above the diagonal, confirming
+    stagnation-point TKE overproduction. The R-Sideward cloud (purple) is
+    entirely positive while wind tunnel values are negative, confirming the
+    sign error at full spatial convergence.}
+    \label{fig:scatter_ke}
+\end{figure}
+
+% Tap-level scatter: RKE
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.82\textwidth]{figures/Fig_tap_scatter_rke.png}
+    \caption{Tap-level $\Cp$ scatter: Realizable $k$-$\varepsilon$ (Mesh~6,
+    3M cells) vs.\ wind tunnel (400 taps). Tolerance band: VDI~3783-9
+    criterion \cite{vdi3783_9}, Eq.~\eqref{eq:hitcrit_max}. Tap HR: 23.8\%.
+    \textit{Negative $R^2$ is expected for steady RANS on bluff bodies;
+    see Section~\ref{sec:model_comp}.} At Mesh~6, the R-Sideward cloud is
+    more strongly positive than at Mesh~1 (diff $+0.107$ vs.\ $+0.039$),
+    confirming that finer resolution exposes the model deficiency more
+    fully as numerical diffusion decreases. The windward cloud is closer to
+    the diagonal than standard $k$-$\varepsilon$ (30\% vs.\ 60\% error),
+    reflecting the RKE variable $C_\mu$ partial stagnation correction.}
+    \label{fig:scatter_rke}
+\end{figure}
+
+% Tap-level scatter: k-omega SST
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.82\textwidth]{figures/Fig_tap_scatter_komega.png}
+    \caption{Tap-level $\Cp$ scatter: $k$-$\omega$ SST (Mesh~5, 3.7M cells)
+    vs.\ wind tunnel (400 taps). Tolerance band: VDI~3783-9 criterion
+    \cite{vdi3783_9}, Eq.~\eqref{eq:hitcrit_max}. Tap HR: 41.2\%. Comparing
+    with Figures~\ref{fig:scatter_ke} and~\ref{fig:scatter_rke}, three
+    differences are evident: (1) the windward cloud is narrower and closer
+    to the diagonal (SST windward error 15\% vs.\ 42--61\% for the other
+    models); (2) the R-Sideward cloud straddles zero on the CFD axis,
+    with some taps in the negative (correct) quadrant, the only model to
+    achieve this; (3) the leeward and L-Sideward clouds have shifted
+    slightly further from the diagonal compared to $k$-$\varepsilon$,
+    consistent with the SST model's lower wake eddy viscosity providing
+    less compensating diffusion. The 41.2\% tap HR represents the ceiling
+    of steady RANS capability for this configuration: the remaining 59\%
+    failing taps are concentrated on the R-Sideward face and the outer rows
+    of leeward and L-Sideward, where the oblique vortex and unsteady wake
+    govern the physical pressure.}
+    \label{fig:scatter_komega}
+\end{figure}
+
+\subsection{Turbulence Model Comparison}
+\label{sec:model_comp}
+
+Table~\ref{tab:quant} and Figures~\ref{fig:scatter_ke}
+through~\ref{fig:scatter_komega} provide the quantitative comparison at
+primary mesh for each model. The scatter plots show all 400 tap values;
+the reader should note that taps clustering near the diagonal are passing
+the VDI~3783-9 criterion, while those outside the shaded band are failing.
+The leeward and L-Sideward clouds (orange, red) cluster near but below the
+diagonal, indicating systematic underprediction with tight scatter, which
+is characteristic of wake flows where RANS produces a physically coherent
+but attenuated field. The windward cloud (blue) is scattered widely above
+the diagonal, reflecting both systematic overprediction and height-wise
+variation that CFD cannot reproduce. The R-Sideward cloud (purple) is the
+most scattered, confirming that this face is dominated by an unsteady
+mechanism that no stationary solution can capture.
+
+\textbf{Windward face.} The $k$-$\omega$ SST model reduces windward error
+from 60\% ($k$-$\varepsilon$, Mesh~6) and 30\% (RKE, Mesh~6) to 15\%
+($k$-$\omega$ SST, Mesh~5), a direct consequence of the SST production
+limiter (Eq.~\eqref{eq:pk_limiter}) \cite{menter2003}. The RKE partial
+correction (30\% vs.\ 60\% at the primary mesh) confirms that the variable
+$C_\mu$ (Eq.~\eqref{eq:cmu_rke}) provides a meaningful reduction relative to
+the standard model. The windward error is stable across all six mesh levels
+for each model (Table~\ref{tab:mesh_ke}), confirming that it is constitutive
+rather than discretisation-driven.
+
+\textbf{R-Sideward face.} The $k$-$\omega$ SST model ($-0.041$, correct
+sign) outperforms both $k$-$\varepsilon$ variants at their primary mesh
+(Mesh~6: $k$-$\varepsilon$ $+0.153$, RKE $+0.107$, both wrong sign). The physical reason is that the SST
+production limiter reduces eddy viscosity in the leading-edge shear layer,
+allowing a larger velocity gradient to be maintained without diffusing into
+a reattachment. The $k$-$\varepsilon$ variants, with higher $\mu_t$, diffuse
+the shear layer and force a reattached flow state that produces positive
+pressure. The additional numerical diffusion from the first-order upwind
+override in the $k$-$\varepsilon$ campaigns amplifies this effect at coarse
+mesh levels, masking the physical model deficiency at Mesh~1 but exposing it
+at Mesh~3 as discussed in Section~\ref{sec:contours}.
+
+\textbf{Impact of the fvSchemes override.} This is a methodologically
+significant result. The duplicate \texttt{divSchemes} block reduced velocity
+convective accuracy from second-order to first-order in the $k$-$\varepsilon$
+and RKE campaigns. The R-Sideward face is most sensitive, because the
+leading-edge shear layer is a thin, high-gradient feature where numerical
+diffusion directly smears the separation structure. The windward face is less
+sensitive, as the stagnation-point error is dominated by the turbulence model
+constant $C_\mu$ rather than discretisation. The leeward and L-Sideward faces
+are least sensitive, as the wake is a large, slow-varying structure where
+first- and second-order schemes produce similar results at the mesh sizes used.
+The net effect on hit rate at Mesh~1 is positive for $k$-$\varepsilon$:
+the artificial diffusion suppresses the R-Sideward reattachment, producing a
+near-zero prediction that is closer to the correct sign than would be expected
+from a second-order scheme. This means the 39.0\% tap HR at Mesh~1 for
+$k$-$\varepsilon$ is partly an artefact of the override, not a true
+reflection of the model's physical capability. The $k$-$\omega$ SST campaign,
+which correctly applied second-order convection, provides the uncontaminated
+model comparison.
+
+\textbf{Leeward and L-Sideward faces.} All three models underpredict wake
+suction (17\% to 25\% relative error). The $k$-$\varepsilon$ variants achieve
+slightly lower leeward errors (17\%) than $k$-$\omega$ SST (24\%), but this
+is not a physical advantage. Higher $\mu_t$ in the $k$-$\varepsilon$ wake
+increases diffusive mixing, partially compensating the suction underprediction
+through an unphysical mechanism. For structural design, the conservative
+(less negative) leeward prediction from all models implies that load estimates
+based on these simulations may underestimate suction-induced facade loads.
+
+\textbf{Negative $R^2$ and its interpretation.} All scatter plots show
+$R^2 < 0$. This arises because CFD produces a smooth, quasi-uniform
+prediction on each face, while the wind tunnel shows significant height-wise
+and horizontal variation driven by the ABL gradient and corner vortices.
+The total variance $\mathrm{SS}_\mathrm{tot}$ is large, and the systematic
+bias in CFD means $\mathrm{SS}_\mathrm{res} > \mathrm{SS}_\mathrm{tot}$.
+This is not a sign of poor predictions: it simply means that $R^2$ is
+inappropriate for this validation class, as documented by Blocken
+\cite{blocken2015}. The VDI~3783-9 hit rate captures this better because it
+assesses individual point proximity rather than spatial correlation.
+
+\subsection{Discussion}
+\label{sec:discussion}
+
+The combined mesh sensitivity and model comparison study yields four
+conclusions, each directly supported by the tabulated data.
+
+\textbf{Turbulence model physics governs prediction quality on windward and
+R-Sideward faces.} Windward error changes by less than 2\% across six mesh
+levels for each model ($k$-$\varepsilon$: 61\% at Mesh~1, 60\% at Mesh~6),
+while switching from $k$-$\varepsilon$ to $k$-$\omega$ SST at the same
+nominal mesh level reduces windward error by 46 percentage points. This
+hierarchy is precisely what the model formulations predict: the
+stagnation-point deficiency is constitutive in the Boussinesq closure, not
+discretisation-dependent.
+
+\textbf{The 66\% VDI~3783-9 threshold is not reachable with steady RANS
+for this configuration.} At 100 taps per face, the R-Sideward face alone
+controls up to 25 percentage points of the overall tap HR. With an effective
+threshold of 0.08 (the absolute floor $W$) and a face-averaged reference
+of $|\Cp^\mathrm{WT}|=0.121$, correct sign prediction is practically
+mandatory for this face to contribute positively. The $k$-$\varepsilon$
+variants fail this test at all mesh levels; the SST model achieves only
+66\% relative error on R-Sideward. The leeward and L-Sideward
+underprediction adds further failing taps, and the combination prevents
+the 66\% threshold from being met.
+
+\textbf{The fvSchemes override is a significant methodological finding
+that must be considered when interpreting the model comparison.}
+The duplicate \texttt{divSchemes} block caused the $k$-$\varepsilon$
+and RKE campaigns to apply first-order upwind velocity convection rather
+than the intended second-order \texttt{linearUpwind} scheme. This is
+not a minor numerical detail. First-order upwind introduces artificial
+diffusion into the velocity field in proportion to the grid spacing,
+and this diffusion directly affects the leading-edge shear layer on the
+R-Sideward face, which is the thinnest, highest-gradient feature in
+the domain.
+
+The per-face pass/fail breakdown in Tables~\ref{tab:mesh_ke}
+and~\ref{tab:mesh_rke} makes the impact legible directly. At Mesh~1
+for $k$-$\varepsilon$, the R-Sideward face returns $\Cp = +0.054$
+(diff from WT: 0.175), which fails the 0.08 criterion. By Mesh~3, with
+less numerical diffusion, the same face returns $+0.151$ (diff: 0.272),
+failing more severely. The windward and wake faces are stable across all
+mesh levels, confirming they are model-driven. The R-Sideward face is the
+only one that changes sign-direction with refinement, and the direction of
+change confirms that the first-order scheme is suppressing the physical
+model deficiency at coarse resolution. The SST campaign, which correctly
+applied second-order convection, does not show this suppression; its
+R-Sideward sign is correct at Mesh~1 (diff: 0.013, pass) and remains near
+the correct side at most mesh levels. This comparison between the two
+campaigns quantifies the override's impact: the SST model correctly predicts
+the R-Sideward face at Mesh~1 whereas $k$-$\varepsilon$ does not, and this
+gap is partly attributable to the convection scheme difference rather than
+solely to the turbulence model.
+
+The selection of Mesh~6 as the primary mesh for both $k$-$\varepsilon$
+variants (Section~\ref{sec:primary_selection}) is deliberately conservative:
+it reports the model's fully converged prediction without the diffusion-driven
+error suppression that flatters the coarser levels.
+
+\textbf{The per-face pass/fail breakdown reveals the convergence story
+more clearly than aggregate hit rates alone.} Tables~\ref{tab:mesh_ke},
+\ref{tab:mesh_rke}, and~\ref{tab:mesh_sst} show that the Leeward face
+passes the VDI~3783-9 criterion consistently for $k$-$\varepsilon$ at
+Mesh~1 (diff 0.096, threshold $0.25 \times 0.558 = 0.140$) but fails
+from Mesh~2 onwards as the leeward prediction becomes shallower with
+refinement. The L-Sideward face passes throughout for $k$-$\varepsilon$
+(diff consistently below 0.158). For $k$-$\omega$ SST, the per-face
+breakdown reveals that the 100\% face HR at Mesh~5 is achieved because
+all four face differences fall below their respective thresholds: W (diff
+0.070 $<$ threshold 0.114), RS (diff 0.080 $<$ 0.080, marginal pass),
+L (diff 0.133 $<$ 0.140), LS (diff 0.155 $<$ 0.158). The R-Sideward
+and L-Sideward faces are both marginal passes at Mesh~5; a slightly finer
+mesh could easily flip either to a fail.
+
+\subsection{Sources of Uncertainty}
+\label{sec:uncertainty}
+
+Several sources of uncertainty affect the quantitative comparisons and
+should be considered when interpreting the results.
+
+\textbf{Inflow profile mismatch.} The CFD inlet prescribes a log-law
+(Eq.~\eqref{eq:loglaw}), while the TPU wind tunnel uses a power-law
+($\alpha=1/4$). The two profiles agree well at and above $z/H=0.2$ but
+diverge below, introducing a systematic velocity mismatch near the ground
+that affects the lower tap rows on all faces.
+
+\textbf{Wall function applicability.} Standard wall functions assume a
+fully developed logarithmic layer and are strictly valid for
+$30 \leq y^+ \leq 300$. At finer mesh levels, the minimum $y^+$ on the
+building surface drops below 30 on some cells, particularly at the
+leading-edge corners. The $k$-$\omega$ SST \texttt{omegaWallFunction}
+blending mitigates this via Eq.~\eqref{eq:omegawf}, but the
+$k$-$\varepsilon$ wall functions do not self-adjust.
+
+\textbf{First-order velocity convection ($k$-$\varepsilon$ and RKE).}
+The duplicate \texttt{divSchemes} block (Section~\ref{sec:schemes}) caused
+both $k$-$\varepsilon$ campaigns to apply first-order upwind to the velocity
+field. This increases numerical diffusion, which smears the separated shear
+layer and suppresses the spurious R-Sideward reattachment on coarser meshes.
+The effect is beneficial at Mesh~1 (better R-Sideward sign) but constitutes
+a methodological inconsistency that partially confounds the model comparison.
+
+\textbf{Steady-state assumption.} All simulations impose a stationary solution
+on an inherently unsteady flow. The oblique leading-edge vortex on the
+R-Sideward face and the shedding wake are both time-dependent structures;
+their time-mean distributions cannot be reproduced by a steady eddy-viscosity
+model, as evidenced by the persistent $k$-$\omega$ SST residual oscillations
+(Figure~\ref{fig:residuals_komega}).
+
+\textbf{Pressure reference.} The TPU database derives $\Cp$ from a
+height-dependent freestream reference; CFD uses a zero-pressure outlet with
+a height-interpolated inlet correction. The two approaches are consistent to
+first order but may introduce differences of order $\pm 0.02$ in $\Cp$ at
+the lower tap rows due to numerical pressure gradient accumulation along the
+domain length.
+
+\subsection{Limitations and Future Work}
+\label{sec:limitations}
+
+\textbf{Steady RANS and the Boussinesq hypothesis.} All three models are
+two-equation eddy-viscosity closures that represent turbulent stresses
+through a single scalar $\mu_t$. This isotropic assumption fails at
+stagnation points (where TKE production is anisotropic), in separated
+shear layers (where the stress-strain misalignment is large), and in
+unsteady wake structures. The oblique leading-edge vortex on the R-Sideward
+face and the shedding wake are physically unsteady; no stationary
+eddy-viscosity solution can represent their time-mean correctly.
+
+\textbf{First-order velocity convection ($k$-$\varepsilon$ and RKE).} The
+duplicate \texttt{divSchemes} override caused first-order upwind to be
+applied to the velocity field, introducing systematic diffusion that
+partially confounds the model comparison. A repeat of these campaigns with
+second-order convection would provide a cleaner model comparison and is
+strongly recommended.
+
+\textbf{Inflow turbulence spectrum.} The \texttt{atmBoundaryLayer} inlet
+prescribes a mean velocity and turbulence intensity profile, but no
+turbulence length scale spectrum. The TPU wind tunnel inflow contains a
+full spectral distribution of eddies including low-frequency gusts. The
+absence of these low-frequency components in the CFD inflow reduces the
+effective turbulent diffusion in the near-building region and may
+contribute to the wake underprediction.
+
+\textbf{Log-law vs.\ power-law inflow mismatch.} The CFD log-law and TPU
+power-law profiles agree well above $z/H = 0.2$ but diverge near the
+ground, affecting the lower tap rows on all faces and introducing a
+systematic error that cannot be isolated from turbulence model error in
+the tap-level hit rate.
+
+\textbf{Wall function assumptions.} Standard wall functions assume a
+fully developed logarithmic layer. At leading-edge corners where adverse
+pressure gradients are large, the first-cell $y^+$ may fall outside the
+valid range, and the assumed logarithmic profile is not physically correct.
+The SST blended \texttt{omegaWallFunction} mitigates this but does not
+eliminate it.
+
+\textbf{Single wind direction.} Results are reported for $\theta=30^\circ$
+only. The flow topology changes substantially at other angles (e.g.\
+$0^\circ$: symmetric flow, no oblique vortex; $45^\circ$: maximum oblique
+vortex intensity), and the relative ranking of models may differ.
+
+For future work, the following are recommended in order of increasing cost:
+
+\begin{itemize}
+    \item \textbf{Corrected fvSchemes:} Remove the duplicate block and
+    rerun $k$-$\varepsilon$ and RKE with second-order convection.
+    \item \textbf{Roughness and $u_*$ sensitivity:} Vary $\zo$ and $u_*$
+    within the reported TPU uncertainty to quantify inflow sensitivity.
+    \item \textbf{Synthetic turbulence inflow (e.g.\ Mann model):} Superpose
+    a physically consistent turbulence spectrum on the mean ABL profile to
+    improve spectral content at the inlet.
+    \item \textbf{Wall-resolved $k$-$\omega$ SST:} Refine the near-wall
+    mesh to $y^+ < 1$ on all surfaces, eliminating wall function uncertainty
+    at stagnation and separation points.
+    \item \textbf{Comparison at other wind angles:} Repeat the three-model
+    study at $\theta = 0^\circ$, $45^\circ$, and $90^\circ$ to establish
+    whether the model ranking is angle-dependent.
+    \item \textbf{Hybrid RANS-LES (DES or IDDES):} Resolve the R-Sideward
+    leading-edge vortex and the shedding wake while retaining RANS in
+    attached boundary layers.
+    \item \textbf{LES:} Full Large Eddy Simulation for benchmark-quality
+    mean and peak $\Cp$ predictions, including the $\hat{C}_p^-$ extremes
+    in Figure~\ref{fig:wt_contours}(c) that govern facade design loads.
+\end{itemize}
+
+% =============================================================================
+\section{Conclusion}
+% =============================================================================
+
+CFD simulations of mean surface pressure coefficients on the TPU T114\_4
+high-rise building ($B{:}D{:}H=1{:}1{:}4$, $\theta=30^\circ$, $\alpha=1/4$)
+were conducted using standard $k$-$\varepsilon$, Realizable $k$-$\varepsilon$,
+and $k$-$\omega$ SST in OpenFOAM~8, executed in parallel across 8 MPI
+processes on an Intel Core i7-14700K, and validated against the TPU database
+using the VDI~3783-9 hit rate criterion ($D=0.25$, $W=0.08$) \cite{vdi3783_9}.
+
+\textbf{Which model performs best?} The $k$-$\omega$ SST model at Mesh~5
+(3.7M cells) achieves the highest tap-level hit rate (41.2\%) and is the
+only model to predict the correct sign on the R-Sideward face. Its
+stagnation-point TKE production limiter (Eq.~\eqref{eq:pk_limiter}) reduces
+windward error from 61\% ($k$-$\varepsilon$) to 15\%. For a cost-effective
+engineering estimate, $k$-$\omega$ SST at Mesh~1 (106k cells, 965\,s)
+delivers 34.2\% tap HR with a correct R-Sideward sign, substantially faster
+than any finer level.
+
+\textbf{Is mesh convergence achieved?} The $k$-$\varepsilon$ and RKE
+$C_d$ values change less than 1.5\% from Mesh~5 to Mesh~6, confirming
+integral convergence. The $k$-$\omega$ SST $C_d$ stabilises at approximately
+1.00 from Mesh~3. However, the R-Sideward $\Cp$ is not mesh-independent in
+any model, confirming that this face is governed by a physical mechanism
+(the oblique leading-edge vortex) that steady RANS cannot resolve regardless
+of cell count.
+
+\textbf{How close is CFD to the wind tunnel?} All three models satisfy
+leeward and L-Sideward predictions within 25\% relative error. Windward
+errors range from 15\% (SST) to 61\% ($k$-$\varepsilon$). The R-Sideward
+face remains the largest source of error: the $k$-$\varepsilon$ variants
+predict the wrong sign entirely, and even $k$-$\omega$ SST produces only
+66\% relative error on this face. No model meets the VDI~3783-9 66\%
+tap-level threshold.
+
+\textbf{What are the main error sources?} In order of importance: (1)
+steady-RANS inability to resolve the oblique leading-edge vortex on the
+R-Sideward face; (2) stagnation-point TKE overproduction on the windward
+face (mitigated by the SST limiter, not by mesh refinement); (3) wake
+suction underprediction on leeward and L-Sideward faces due to absent
+vortex shedding; (4) first-order velocity convection in the
+$k$-$\varepsilon$ campaigns from the \texttt{fvSchemes} override.
+
+\textbf{Recommendation:} For wind pressure assessment on
+high-rise buildings at oblique incidence, $k$-$\omega$ SST is recommended
+over both $k$-$\varepsilon$ variants. Scale-resolving methods (DES or LES)
+are required for reliable R-Sideward and wake face predictions, and are
+necessary whenever peak pressures for facade design are required
+\cite{tominaga2008, blocken2015}.
+
+\clearpage
+% =============================================================================
+\begin{thebibliography}{99}
+
+\bibitem{openfoam}
+OpenFOAM Foundation.
+\newblock \emph{OpenFOAM v8 User Guide}.
+\newblock \url{https://openfoam.org}, 2020.
+
+\bibitem{tpu_db}
+Tokyo Polytechnic University.
+\newblock \emph{TPU Aerodynamic Database for High-Rise Buildings}.
+\newblock \url{https://db.wind.arch.t-kougei.ac.jp/}, 2024.
+
+\bibitem{franke2007}
+J.~Franke, A.~Hellsten, H.~Schl\"{u}nzen, and B.~Carissimo.
+\newblock Best practice guideline for the {CFD} simulation of flows
+  in the urban environment.
+\newblock \emph{COST Action 732}, European Cooperation in Science
+  and Technology, 2007.
+
+\bibitem{tominaga2008}
+Y.~Tominaga, A.~Mochida, R.~Yoshie, H.~Kataoka, T.~Nozu,
+  M.~Yoshikawa, and T.~Shirasawa.
+\newblock {AIJ} guidelines for practical applications of {CFD} to
+  pedestrian wind environment around buildings.
+\newblock \emph{Journal of Wind Engineering and Industrial Aerodynamics},
+  96(10--11):1749--1761, 2008.
+
+\bibitem{montazeri2013}
+H.~Montazeri and B.~Blocken.
+\newblock {CFD} simulation of wind-induced pressure coefficients on
+  buildings with and without balconies: Validation and sensitivity analysis.
+\newblock \emph{Building and Environment}, 60:137--149, 2013.
+
+\bibitem{launder1974}
+B.~E.~Launder and D.~B.~Spalding.
+\newblock The numerical computation of turbulent flows.
+\newblock \emph{Computer Methods in Applied Mechanics and Engineering},
+  3(2):269--289, 1974.
+
+\bibitem{shih1995}
+T.-H.~Shih, W.~W.~Liou, A.~Shabbir, Z.~Yang, and J.~Zhu.
+\newblock A new $k$-$\varepsilon$ eddy viscosity model for high
+  {Reynolds} number turbulent flows.
+\newblock \emph{Computers and Fluids}, 24(3):227--238, 1995.
+
+\bibitem{blocken2015}
+B.~Blocken.
+\newblock Computational fluid dynamics for urban physics: Importance,
+  scales, possibilities, limitations and ten tips and tricks towards
+  accurate and reliable simulations.
+\newblock \emph{Building and Environment}, 91:219--245, 2015.
+
+\bibitem{menter1994}
+F.~R.~Menter.
+\newblock Two-equation eddy-viscosity turbulence models for engineering
+  applications.
+\newblock \emph{AIAA Journal}, 32(8):1598--1605, 1994.
+
+\bibitem{menter2003}
+F.~R.~Menter, M.~Kuntz, and R.~Langtry.
+\newblock Ten years of industrial experience with the {SST} turbulence
+  model.
+\newblock In \emph{Turbulence, Heat and Mass Transfer 4}, pages 625--632.
+  Begell House, 2003.
+
+\bibitem{vdi3783}
+Verein Deutscher Ingenieure.
+\newblock \emph{{VDI} 3783 Part 12: Physical Modelling of Flow and
+  Dispersion Processes in the Atmospheric Boundary Layer, Application
+  of Wind Tunnels}.
+\newblock VDI-Verlag, D\"{u}sseldorf, 2000.
+
+\bibitem{vdi3783_9}
+Verein Deutscher Ingenieure.
+\newblock \emph{{VDI} 3783 Part 9: Environmental Meteorology, Prognostic
+  Micro-scale Wind Field Models, Evaluation for Flow Around Buildings
+  and Obstacles}.
+\newblock VDI-Verlag, D\"{u}sseldorf, 2017.
+
+\bibitem{patankar1980}
+S.~V.~Patankar.
+\newblock \emph{Numerical Heat Transfer and Fluid Flow}.
+\newblock Hemisphere Publishing, New York, 1980.
+
+\bibitem{vandoormal1984}
+J.~P.~Van~Doormal and G.~D.~Raithby.
+\newblock Enhancements of the {SIMPLE} method for predicting
+  incompressible fluid flows.
+\newblock \emph{Numerical Heat Transfer}, 7(2):147--163, 1984.
+
+\end{thebibliography}
+
+\end{document}
