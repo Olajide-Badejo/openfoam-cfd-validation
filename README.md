@@ -31,6 +31,19 @@ Top-view streamlines:
 CFD mean pressure coefficient contour:
 
 ![CFD mean Cp contour](report/figures/Fig_CFD_MEAN.png)
+
+## Results gallery
+
+| Flow field | Surface pressure |
+|---|---|
+| [![Inclined streamlines](report/figures/Streamlines_inclined.png)](report/figures/Streamlines_inclined.png) | [![CFD mean Cp](report/figures/Fig_CFD_MEAN.png)](report/figures/Fig_CFD_MEAN.png) |
+| *Inclined streamlines around the building* | *Mean pressure-coefficient contour from CFD* |
+
+| Validation and diagnostics | Wind direction context |
+|---|---|
+| [![CFD vs WT mean](report/figures/Fig_CFD_vs_WT_MEAN_komega.png)](report/figures/Fig_CFD_vs_WT_MEAN_komega.png) | [![Wind direction](report/figures/Wind_direction.png)](report/figures/Wind_direction.png) |
+| *CFD vs TPU wind-tunnel comparison (\(k\)-\(\omega\) SST)* | *Incident wind direction used for the case setup* |
+
 ## Repository structure
 
 ```text
