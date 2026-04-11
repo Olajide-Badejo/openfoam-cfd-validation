@@ -126,8 +126,6 @@ This script only uses relative paths, so it works after moving/cloning the repo 
 
 MIT License. See `LICENSE`.
 
-## For reviewers
-
 This repository demonstrates:
 
 - End-to-end CFD workflow ownership (pre-processing, solving, validation, reporting)
