@@ -126,7 +126,7 @@ This script only uses relative paths, so it works after moving/cloning the repo 
 
 MIT License. See `LICENSE`.
 
-## For recruiters / reviewers
+## For reviewers
 
 This repository demonstrates:
 
